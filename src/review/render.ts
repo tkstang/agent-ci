@@ -418,6 +418,9 @@ function cost(value: number | null | undefined): string {
     ? `$${value.toFixed(4)}`
     : 'not reported';
 }
+function plural(n: number, one: string, many: string): string {
+  return n === 1 ? one : many;
+}
 function model(value: string | null | undefined): string {
   return typeof value === 'string' && value.trim() !== ''
     ? codeSpan(value.slice(0, 120))
@@ -580,40 +583,43 @@ export function renderSummary(
       } | ${ofSeverity.filter((f) => f.disposition === 'duplicate').length} |`,
     );
   }
-  const open = postedInline.length + by('duplicate').length;
-  lines.push(
-    '',
-    `- **Still open:** ${open} finding${open === 1 ? '' : 's'} reported this run with an inline comment (${postedInline.length} new, ${by('duplicate').length} already posted).`,
-  );
-  if (rejected.length > 0)
-    lines.push(
-      `- **Rejected inline by GitHub:** ${rejected.length} new finding${
-        rejected.length === 1 ? ' was' : 's were'
-      } meant for an inline comment but not posted inline. ${
-        rejected.length === 1 ? 'It is' : 'They are'
-      } listed below, and a later run can post ${
-        rejected.length === 1 ? 'it' : 'them'
-      } inline again.`,
-    );
-  lines.push(
-    `- **Not reproduced this run:** ${gated.not_reproduced.length} previously posted finding${
-      gated.not_reproduced.length === 1 ? ' was' : 's were'
-    } not reported by this run. That does not establish that ${
-      gated.not_reproduced.length === 1 ? 'it was' : 'they were'
-    } fixed.`,
-    `- **Over the comment budget:** ${by('over_budget').length} (limit ${gated.policy.budget} inline comments per run).`,
-    `- **Below the ${codeSpan(gated.policy.floor)} floor:** ${by('below_floor').length} (summary only).`,
-  );
+  // One line per non-zero count; the severity table already shows zeros.
+  const duplicates = by('duplicate').length;
+  const inline = postedInline.length + duplicates;
+  const notFound = gated.not_reproduced.length;
+  const overBudget = by('over_budget').length;
+  const belowFloor = by('below_floor').length;
   const dropped = gated.candidates.filter(
     (c) => c.disposition === 'dropped_by_adjudicator',
   ).length;
   const invalid = gated.candidates.filter((c) =>
     c.disposition.startsWith('invalid:'),
   ).length;
-  lines.push(
-    `- **Dropped by the adjudicator:** ${dropped}. **Rejected by validation:** ${invalid}.`,
-    '',
-  );
+  const counts: string[] = [];
+  if (inline > 0)
+    counts.push(
+      `- **Inline comments:** ${inline} (${postedInline.length} new, ${duplicates} already on the PR).`,
+    );
+  if (rejected.length > 0)
+    counts.push(
+      `- **GitHub refused ${rejected.length} inline comment${plural(rejected.length, '', 's')}.** A later run can post ${plural(rejected.length, 'it', 'them')} inline.`,
+    );
+  if (notFound > 0)
+    counts.push(
+      `- **Not found again:** ${notFound} finding${plural(notFound, '', 's')} from earlier runs ${plural(notFound, "wasn't", "weren't")} reported this time. ${plural(notFound, 'It', 'They')} may be fixed, or this run may have missed ${plural(notFound, 'it', 'them')}.`,
+    );
+  if (overBudget > 0)
+    counts.push(
+      `- **Over the ${gated.policy.budget}-comment limit:** ${overBudget}, not posted inline.`,
+    );
+  if (belowFloor > 0)
+    counts.push(
+      `- **Below ${codeSpan(gated.policy.floor)} severity:** ${belowFloor}, not posted inline.`,
+    );
+  if (dropped > 0) counts.push(`- **Removed by the adjudicator:** ${dropped}.`);
+  if (invalid > 0) counts.push(`- **Failed validation:** ${invalid}.`);
+  if (counts.length > 0) lines.push('', ...counts);
+  lines.push('');
 
   // Everything below is variable-length agent-derived text. It is added in
   // order (rejected inline findings first) while it fits the summary
@@ -668,8 +674,8 @@ export function renderSummary(
             finding.title,
           )} (${
             finding.disposition === 'over_budget'
-              ? 'over budget'
-              : 'below floor'
+              ? 'over the comment limit'
+              : `below ${gated.policy.floor}`
           }; raised by ${passList(finding.passes)})`,
         ],
       });
