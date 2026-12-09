@@ -58,8 +58,12 @@
 # refused with `allow_pool: true` (the proxy host must never run PR code).
 # The verify job also runs PR code in your default branch's Actions scope:
 # it can obtain that job's ACTIONS_RUNTIME_TOKEN (artifact upload, cache
-# writes other default-branch workflows may restore) and its read-only
-# GITHUB_TOKEN. Check results and the reported isolation come from that
+# access) and its read-only GITHUB_TOKEN. Label and comment requests get
+# GitHub's read-only cache token, so they cannot save caches; a dispatched
+# verify-review can write cache entries that later workflows on the
+# dispatched ref (usually the default branch) may restore. Do not declare a
+# write-capable `cache-mode` here: it brings that risk to label and comment
+# requests. Check results and the reported isolation come from that
 # job, so they describe the PR's code, not a proof about it.
 #
 # Accepted residual risk: the reviewer reads untrusted pull-request text

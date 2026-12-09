@@ -366,8 +366,20 @@ These risks are accepted, with the conditions that would change that.
   the mandatory `--verify-trust-pr-code`.
 - **The verify job runs PR code in the default branch's Actions scope.** It
   can obtain that job's `ACTIONS_RUNTIME_TOKEN` (artifact uploads, cache
-  writes that other default-branch workflows may restore) and its read-only
-  `GITHUB_TOKEN`.
+  access) and its read-only `GITHUB_TOKEN`.
+- **Cache poisoning through a dispatched verify-review.** Since 2026-06-26
+  GitHub gives untrusted triggers such as `pull_request_target` and
+  `issue_comment` a
+  [read-only cache token](https://github.blog/changelog/2026-06-26-read-only-actions-cache-for-untrusted-triggers/),
+  so label- and comment-requested verify-reviews can restore
+  default-branch caches but not save them. `workflow_dispatch` keeps
+  read-write cache access: in a dispatched verify-review, PR code can write
+  cache entries scoped to the dispatched ref, usually the default branch,
+  which later workflows on that ref may restore. agent-ci's workflows declare
+  no `cache-mode`; a caller that declares a write-capable
+  [`cache-mode`](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)
+  (`write` or `write-only`) brings the same risk to label and comment
+  requests.
 - **Reused self-hosted runners.** With `verify_on_self_hosted`, PR code can
   persist on a reused runner into later jobs that hold model secrets.
 - **Evidence is an observation, not an attestation.** PR code controls the
