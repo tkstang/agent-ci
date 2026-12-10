@@ -393,7 +393,15 @@ describe('inline comments', () => {
           .split('\n')
           .filter((line) => /^ {0,3}(`{3,}|~{3,})/u.test(line)),
       ).toEqual([]);
-      expect(summary).toContain('Second item (over budget');
+      expect(summary).toContain('Second item (over the comment limit');
+      // Zero counts are left out; the severity table already shows them.
+      for (const label of [
+        'Inline comments',
+        'Not found again',
+        'Removed by the adjudicator',
+        'Failed validation',
+      ])
+        expect(summary).not.toContain(`**${label}:**`);
       expect(isSummaryComment(bot(summary), IDENTITY, BOT)).toBe(true);
     },
   );
@@ -667,21 +675,43 @@ describe('summary', () => {
     );
     expect(summary).toContain('| high | 2 | 1 | 0 |');
     expect(summary).toContain('| critical | 1 | 0 | 1 |');
-    expect(summary).toContain('**Still open:** 2 findings');
     expect(summary).toContain(
-      '**Not reproduced this run:** 2 previously posted findings were not reported by this run. That does not establish that they were fixed.',
+      '- **Inline comments:** 2 (1 new, 1 already on the PR).',
     );
     expect(summary).toContain(
-      '**Over the comment budget:** 1 (limit 1 inline comments per run)',
-    );
-    expect(summary).toContain('floor:** 1 (summary only)');
-    expect(summary).toContain(
-      '**Dropped by the adjudicator:** 1. **Rejected by validation:** 1.',
+      "- **Not found again:** 2 findings from earlier runs weren't reported this time. They may be fixed, or this run may have missed them.",
     );
     expect(summary).toContain(
-      'Over ＠budget (over budget; raised by primary reviewer)',
+      '- **Over the 1-comment limit:** 1, not posted inline.',
+    );
+    expect(summary).toContain(
+      '- **Below ` medium ` severity:** 1, not posted inline.',
+    );
+    expect(summary).toContain('- **Removed by the adjudicator:** 1.');
+    expect(summary).toContain('- **Failed validation:** 1.');
+    expect(summary).toContain(
+      'Over ＠budget (over the comment limit; raised by primary reviewer)',
     );
     expect(summary).not.toMatch(/\bresolved\b/iu);
+  });
+
+  it('words single counts in the singular and leaves out zero limit and severity counts', () => {
+    const summary = renderSummary(
+      gated({
+        findings: [finding({ disposition: 'posted' })],
+        not_reproduced: [{ fingerprint: hex('6'), discriminator: hex('7') }],
+      }),
+      [],
+      { inlineRejected: true },
+    );
+    expect(summary).toContain(
+      '- **GitHub refused 1 inline comment.** A later run can post it inline.',
+    );
+    expect(summary).toContain(
+      "- **Not found again:** 1 finding from earlier runs wasn't reported this time. It may be fixed, or this run may have missed it.",
+    );
+    expect(summary).not.toContain('-comment limit:**');
+    expect(summary).not.toMatch(/\*\*Below .* severity:\*\*/u);
   });
 });
 
@@ -721,6 +751,11 @@ describe('summary size budget', () => {
     });
     const summary = renderSummary(review, [], { inlineRejected: true });
     expect(summary).toContain(`### ${REJECTED_HEADING}`);
+    // The counts follow what was published: nothing went inline.
+    expect(summary).not.toContain('**Inline comments:**');
+    expect(summary).toContain(
+      '- **GitHub refused 100 inline comments.** A later run can post them inline.',
+    );
     for (let i = 0; i < 100; i += 1)
       expect(summary).toContain(
         `Rejected finding ${i} (inline review rejected`,
