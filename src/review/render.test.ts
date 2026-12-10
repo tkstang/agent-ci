@@ -694,6 +694,25 @@ describe('summary', () => {
     );
     expect(summary).not.toMatch(/\bresolved\b/iu);
   });
+
+  it('words single counts in the singular and leaves out zero limit and severity counts', () => {
+    const summary = renderSummary(
+      gated({
+        findings: [finding({ disposition: 'posted' })],
+        not_reproduced: [{ fingerprint: hex('6'), discriminator: hex('7') }],
+      }),
+      [],
+      { inlineRejected: true },
+    );
+    expect(summary).toContain(
+      '- **GitHub refused 1 inline comment.** A later run can post it inline.',
+    );
+    expect(summary).toContain(
+      "- **Not found again:** 1 finding from earlier runs wasn't reported this time. It may be fixed, or this run may have missed it.",
+    );
+    expect(summary).not.toContain('-comment limit:**');
+    expect(summary).not.toMatch(/\*\*Below .* severity:\*\*/u);
+  });
 });
 
 const heavy = (n: number) => '&'.repeat(n);
