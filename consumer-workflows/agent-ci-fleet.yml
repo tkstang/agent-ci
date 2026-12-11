@@ -70,7 +70,7 @@ concurrency:
 
 jobs:
   fan-out:
-    uses: tkstang/agent-ci/.github/workflows/fan-out.yml@v0.2.0
+    uses: tkstang/agent-ci/.github/workflows/fan-out.yml@v0.3.0
     with:
       preset: ${{ inputs.preset }}
       target: ${{ inputs.target || 'all' }}
