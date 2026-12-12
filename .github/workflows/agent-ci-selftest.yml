@@ -116,6 +116,8 @@ jobs:
           harness: ${{ inputs.command_model == 'grok-4.7' && 'cursor' || 'fake' }}
       # Live skills are supplied only on the disposable test PR's head ref.
       skills_source: .github/agent-ci/test-skills
+      # The disposable consumer owns this check and may lack agent-ci source.
+      # It runs in the credential-free verify job, before publication.
       check_command: >-
         if [ -f agent-ci-command-test.mjs ]; then node --test agent-ci-command-test.mjs;
         else test -f agent-ci-fake-edit.md; fi
@@ -136,13 +138,18 @@ jobs:
       # The assertion program must come from the workflow revision, never
       # the agent's published commit.
       - name: Check out the assertion helpers
-        if: inputs.command_model == 'grok-4.7'
         uses: actions/checkout@v5
         with:
           repository: ${{ github.repository }}
           ref: ${{ github.workflow_sha }}
           path: .agent-ci-src
           persist-credentials: false
+      - name: Set up Node for history only
+        if: inputs.command_model != 'grok-4.7'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
       - name: Build the assertion helpers
         if: inputs.command_model == 'grok-4.7'
         uses: ./.agent-ci-src/.github/actions/setup-agent-ci
@@ -163,16 +170,7 @@ jobs:
           BASE_SHA: ${{ needs.pr-command.outputs.base_sha }}
           CHANGED: ${{ needs.pr-command.outputs.status == 'changed' }}
           EXPECT_BASE_MERGED: ${{ inputs.command_model == 'grok-4.7' }}
-        run: |
-          [[ "$FINAL_SHA" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$ORIGINAL_HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]
-          if [ "$CHANGED" = true ]; then
-            test "$(git rev-parse "$FINAL_SHA^1")" = "$ORIGINAL_HEAD_SHA"
-          fi
-          if [ "$EXPECT_BASE_MERGED" = true ]; then
-            git merge-base --is-ancestor "$BASE_SHA" "$FINAL_SHA"
-          fi
+        run: node ../.agent-ci-src/scripts/ci/assert-published-history.ts
       - name: Assert published content
         if: inputs.command_model == 'grok-4.7'
         env:

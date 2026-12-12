@@ -49,9 +49,20 @@ jobs before runner allocation. Main-push validation and local checks stay the
 same. Explicit label/manual self-tests and reusable workflows retain their
 existing invocation and trust boundaries.
 
-Build self-test helpers from `github.workflow_sha` before checking out the result.
-Run `agent-ci selftest-content --sha <full-commit>` in `published-result/`;
-read candidate files with `git show`, never execute them.
+Keep workflow decisions in checked TypeScript. Follow the vault guide
+`03 - Areas/Engineering/Conventions/CI/Writing GitHub Actions with TypeScript.md`
+or the [Foundations convention](https://github.com/tkstang/foundations/blob/main/conventions/git-ci-release.md#external-typescript-workflow-logic).
+Run `pnpm run typecheck` for the project and the alias-free, erasable Node 24
+sources in `tsconfig.ci.json`. Keep helper imports stdlib-only or explicit sibling
+`.ts` paths. Review pinned action updates manually (Dependabot security alerts).
+
+For both PR-command self-tests, check out helpers at `github.workflow_sha` and
+set up Node before checking out the result. Build the CLI only for Grok.
+From `published-result/`, run `node ../.agent-ci-src/scripts/ci/assert-published-history.ts`
+and, for Grok, `agent-ci selftest-content --sha <full-commit>`. Read candidate
+files with `git show`, never execute them. See [self-tests](docs/workflows.md#this-repositorys-self-tests)
+for local checks. In reusable jobs preserve `job.workflow_repository` and
+`job.workflow_sha` and the narrow per-file actionlint exceptions.
 
 There is never a CI coverage gate.
 

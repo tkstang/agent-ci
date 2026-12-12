@@ -25,7 +25,7 @@
   "scripts": {
     "dev": "tsx watch src/cli.ts",
     "build": "tsrs -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
-    "typecheck": "tsrs --noEmit -p tsconfig.json",
+    "typecheck": "tsrs --noEmit -p tsconfig.json && tsrs -p tsconfig.ci.json",
     "lint": "oxlint",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",

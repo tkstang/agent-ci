@@ -1,8 +1,9 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { PACKAGE_ROOT } from '@agent-ci/paths.js';
 import {
   agentJob,
   load,
@@ -13,23 +14,19 @@ import {
 import { describe, expect, it } from 'vitest';
 
 describe('PR command workflow authority and transport', () => {
-  it('rejects a published single-parent fix that leaves the actual base outside its history', async () => {
+  it('checks the exact published first parent and model-specific ancestry with native Node', async () => {
     const selftest = await load('.github/workflows/agent-ci-selftest.yml');
     const assertion = step(
       selftest.jobs['pr-command-assert'] ?? {},
       'Assert published history',
     );
-    expect(assertion.run).toBeTypeOf('string');
-    expect(assertion.env?.BASE_SHA).toBe(
-      '${{ needs.pr-command.outputs.base_sha }}',
-    );
-    expect(assertion.env?.ORIGINAL_HEAD_SHA).toBe(
-      '${{ needs.pr-command.outputs.head_sha }}',
-    );
-    expect(assertion.env?.EXPECT_BASE_MERGED).toBe(
-      "${{ inputs.command_model == 'grok-4.7' }}",
-    );
-    const cwd = mkdtempSync(path.join(os.tmpdir(), 'agent-ci-history-proof-'));
+    const root = mkdtempSync(path.join(os.tmpdir(), 'agent-ci-history-proof-'));
+    const cwd = path.join(root, 'published-result');
+    const script = 'scripts/ci/assert-published-history.ts';
+    const trusted = path.join(root, '.agent-ci-src', script);
+    mkdirSync(path.dirname(trusted), { recursive: true });
+    copyFileSync(path.join(PACKAGE_ROOT, script), trusted);
+    mkdirSync(cwd);
     const git = (...args: string[]) =>
       execFileSync(
         'git',
@@ -69,34 +66,79 @@ describe('PR command workflow authority and transport', () => {
       '-m',
       'fix: preserve base ancestry',
     );
-    const execute = (final: string, expectMerge = 'true') =>
-      execFileSync(
-        'bash',
-        ['-eu', '-o', 'pipefail', '-c', assertion.run ?? ''],
-        {
-          cwd,
-          stdio: ['ignore', 'pipe', 'pipe'],
-          env: {
-            ...process.env,
-            FINAL_SHA: final,
-            ORIGINAL_HEAD_SHA: head,
-            BASE_SHA: base,
-            CHANGED: 'true',
-            EXPECT_BASE_MERGED: expectMerge,
-          },
+    const execute = (overrides: Record<string, string> = {}) =>
+      spawnSync('bash', ['-eu', '-o', 'pipefail', '-c', assertion.run ?? ''], {
+        cwd,
+        encoding: 'utf8',
+        env: {
+          PATH: process.env.PATH,
+          FINAL_SHA: merged,
+          ORIGINAL_HEAD_SHA: head,
+          BASE_SHA: base,
+          CHANGED: 'true',
+          EXPECT_BASE_MERGED: 'true',
+          ...overrides,
         },
+      });
+    const reject = (
+      overrides: Record<string, string>,
+      reason: string,
+      code = 'E_PR_RUN_FAILED',
+    ) => {
+      const result = execute(overrides);
+      expect(result.status).toBe(1);
+      expect(JSON.parse(result.stderr)).toEqual({ code, reason });
+      expect(result.stdout).toBe('');
+    };
+
+    expect(execute().status).toBe(0);
+    reject({ FINAL_SHA: singleParent }, 'base_not_ancestor');
+    expect(
+      execute({ FINAL_SHA: singleParent, EXPECT_BASE_MERGED: 'false' }).status,
+    ).toBe(0);
+    // The base is a parent of the merge, but not its first parent.
+    reject({ ORIGINAL_HEAD_SHA: base }, 'first_parent_mismatch');
+    const unchanged = { FINAL_SHA: head, CHANGED: 'false' };
+    expect(execute({ ...unchanged, EXPECT_BASE_MERGED: 'false' }).status).toBe(
+      0,
+    );
+    reject(unchanged, 'base_not_ancestor');
+    reject({ BASE_SHA: '0'.repeat(40) }, 'ancestry_check_failed');
+    reject({ FINAL_SHA: '0'.repeat(40) }, 'first_parent_unavailable');
+
+    // Even when neither Git check applies, every input must be well formed.
+    for (const [key, value] of Object.entries({
+      FINAL_SHA: 'HEAD',
+      ORIGINAL_HEAD_SHA: head.slice(0, 12),
+      BASE_SHA: `${base}\n`,
+      CHANGED: '1',
+      EXPECT_BASE_MERGED: '',
+    })) {
+      reject(
+        { ...unchanged, EXPECT_BASE_MERGED: 'false', [key]: value },
+        key,
+        'E_INVALID_INPUT',
       );
-    expect(() => execute(singleParent)).toThrow();
-    expect(() => execute(merged)).not.toThrow();
-    expect(() => execute(singleParent, 'false')).not.toThrow();
+    }
   });
-  it('builds assertion code from the workflow revision before checking out candidate data separately', async () => {
+
+  it('prepares trusted history checks for both models and builds the CLI only for Grok', async () => {
     const selftest = await load('.github/workflows/agent-ci-selftest.yml');
     const job = selftest.jobs['pr-command-assert'] ?? {};
     const helper = step(job, 'Check out the assertion helpers');
+    const node = step(job, 'Set up Node for history only');
     const build = step(job, 'Build the assertion helpers');
     const candidate = step(job, 'Check out the published result');
+    const history = step(job, 'Assert published history');
     const content = step(job, 'Assert published content');
+    expect(job.if).toBe(
+      "github.event_name == 'workflow_dispatch' && inputs.comment_id != ''",
+    );
+    expect(secretRefs(job)).toEqual([]);
+    expect(helper.if).toBeUndefined();
+    expect(node.if).toBe("inputs.command_model != 'grok-4.7'");
+    expect(node.uses).toMatch(/^actions\/setup-node@[0-9a-f]{40}$/u);
+    expect(node.with?.['node-version']).toBe(24);
     expect(helper.with).toMatchObject({
       repository: '${{ github.repository }}',
       ref: '${{ github.workflow_sha }}',
@@ -105,21 +147,36 @@ describe('PR command workflow authority and transport', () => {
     });
     expect(build.uses).toBe('./.agent-ci-src/.github/actions/setup-agent-ci');
     expect(build.with?.path).toBe(helper.with?.path);
-    expect(job.steps?.indexOf(build)).toBeLessThan(
-      job.steps?.indexOf(candidate) ?? -1,
-    );
+    const steps = job.steps ?? [];
+    for (const setup of [node, build]) {
+      expect(steps.indexOf(helper)).toBeLessThan(steps.indexOf(setup));
+      expect(steps.indexOf(setup)).toBeLessThan(steps.indexOf(candidate));
+    }
+    expect(steps.indexOf(candidate)).toBeLessThan(steps.indexOf(history));
+    expect(steps.indexOf(history)).toBeLessThan(steps.indexOf(content));
+    expect(candidate.if).toBeUndefined();
     expect(candidate.with).toMatchObject({
       ref: '${{ needs.pr-command.outputs.commit || needs.pr-command.outputs.head_sha }}',
       path: 'published-result',
+      'fetch-depth': 0,
       'persist-credentials': false,
     });
-    for (const entry of [helper, build, content]) {
+    for (const entry of [build, content]) {
       expect(entry.if).toBe("inputs.command_model == 'grok-4.7'");
     }
     expect(content['working-directory']).toBe(candidate.with?.path);
-    expect(step(job, 'Assert published history')['working-directory']).toBe(
-      candidate.with?.path,
+    expect(history.if).toBeUndefined();
+    expect(history['working-directory']).toBe(candidate.with?.path);
+    expect(history.run).toBe(
+      'node ../.agent-ci-src/scripts/ci/assert-published-history.ts',
     );
+    expect(history.env).toEqual({
+      FINAL_SHA: candidate.with?.ref,
+      ORIGINAL_HEAD_SHA: '${{ needs.pr-command.outputs.head_sha }}',
+      BASE_SHA: '${{ needs.pr-command.outputs.base_sha }}',
+      CHANGED: "${{ needs.pr-command.outputs.status == 'changed' }}",
+      EXPECT_BASE_MERGED: "${{ inputs.command_model == 'grok-4.7' }}",
+    });
     expect(content.run).toBe('agent-ci selftest-content --sha "$FINAL_SHA"');
     expect(content.env?.FINAL_SHA).toBe(candidate.with?.ref);
     expect(job.permissions).toEqual({ contents: 'read' });
