@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "paths": {}
+  },
+  "include": ["scripts/ci/**/*.ts", "src/artifact-conformance/collect.ts"]
+}

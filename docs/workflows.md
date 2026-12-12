@@ -313,16 +313,29 @@ dispatch path for `pr-agent.yml` using an actual command comment ID. That
 path updates the test PR's existing branch rather than opening a static
 branch PR; see [PR commands](pr-commands.md#replay-a-real-comment-for-a-pre-merge-test).
 
-For the PR-command consumer test, the content assertion helper comes from a
-separate checkout at `github.workflow_sha`. The existing setup action installs
-Node 24, installs frozen dependencies and builds that trusted revision before
-the job checks out the published result in `published-result/`.
-`agent-ci selftest-content --sha "$FINAL_SHA"` reads fixture files with `git show`
-at the supplied full commit SHA; it never executes files from the candidate
-commit. The history
-assertion also runs in `published-result/`. The helper setup and content checks
-run only for the `grok-4.7` dispatch choice; the fake path retains its history
-checks without an added install.
+Both PR-command self-tests check out the assertion code at
+`github.workflow_sha` in `.agent-ci-src/` and set up Node 24 before fetching
+the full published history in `published-result/`. Neither checkout persists
+credentials. The fake model needs no package install. Only `grok-4.7` uses
+the setup action to install frozen dependencies and build the trusted CLI.
+Its additional `agent-ci selftest-content --sha "$FINAL_SHA"` check reads
+fixture files with `git show`. The assertion job never runs candidate code.
+
+From `published-result/`, run
+`node ../.agent-ci-src/scripts/ci/assert-published-history.ts` with the same
+environment as the workflow. Supply full lowercase commit IDs for
+`FINAL_SHA` (published commit or original head), `ORIGINAL_HEAD_SHA` and
+`BASE_SHA`. Each flag accepts only `true` or `false`.
+
+- `CHANGED=true` requires the original head as the final commit's first parent.
+- `EXPECT_BASE_MERGED=true` (Grok) requires the base to be an ancestor of
+  the final commit, even if the run made no change.
+
+Run `pnpm test src/workflows/pr-agent.test.ts` for a local Git fixture with
+both models' history checks. `pnpm run typecheck` also checks native scripts
+under `scripts/ci/` and the artifact conformance collector with
+`tsconfig.ci.json`. Node executes those sources directly without resolving
+application aliases or transforming non-erasable syntax.
 
 To check content locally after `pnpm build`, run
 `node /absolute/path/to/agent-ci/dist/cli.js selftest-content --sha <full-commit-sha>`

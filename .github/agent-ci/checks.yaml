@@ -16,7 +16,9 @@ setup:
 checks:
   - name: typecheck
     description: tsrs type check of the whole package
-    command: node_modules/.bin/tsrs --noEmit -p tsconfig.json
+    command: >-
+      node_modules/.bin/tsrs --noEmit -p tsconfig.json
+      && node_modules/.bin/tsrs -p tsconfig.ci.json
     timeout_minutes: 10
   - name: lint
     description: oxlint
