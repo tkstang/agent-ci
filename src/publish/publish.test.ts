@@ -1011,7 +1011,7 @@ describe('publishRun', () => {
     const hook = path.join(remote, 'hooks', 'pre-receive');
     await writeFile(
       hook,
-      '#!/bin/sh\necho "error: branch is locked" >&2\nexit 1\n',
+      '#!/bin/sh\necho "error: branch is locked; see https://x-access-token:ghs_synthetic0042@example.test/o/r" >&2\nexit 1\n',
     );
     await chmod(hook, 0o755);
     const published = await publishRun({
@@ -1035,6 +1035,9 @@ describe('publishRun', () => {
     expect(message).toContain('remote: error: branch is locked');
     expect(message).toContain('[remote rejected]');
     expect(message).toContain('failed to push some refs');
+    // Credentials in a remote message are masked before they reach output.
+    expect(message).toContain('https://***@example.test/o/r');
+    expect(message).not.toContain('synthetic0042');
   });
 
   it('never updates a marked comment written by someone else', async () => {

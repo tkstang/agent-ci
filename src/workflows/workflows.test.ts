@@ -410,7 +410,7 @@ describe('run-agent.yml', () => {
     const skills = step(agent, 'Install skills into the per-job home').run;
     expect(skills).toContain('--oat-bin "$RUNNER_TEMP/agent-ci-oat-bin"');
     expect(skills).toContain(
-      'echo "$RUNNER_TEMP/agent-ci-oat-bin" >> "$GITHUB_PATH"',
+      'echo "$RUNNER_TEMP/agent-ci-oat-bin/bin" >> "$GITHUB_PATH"',
     );
     expect(step(agent, 'Trust the target checkout for git').run).toBe(
       'git config --global --add safe.directory "$GITHUB_WORKSPACE/target"',

@@ -226,14 +226,15 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE/target"
 
       # The OAT skills call the `oat` CLI (docs checks, nav sync, index
-      # generation): put a launcher for the same pinned CLI on the agent's PATH.
+      # generation): install the same pinned CLI outside the checkout, before
+      # the credentialed step, and put it on the agent's PATH.
       - name: Install skills into the per-job home
         if: inputs.skills_oat_packs != ''
         env:
           PACKS: ${{ inputs.skills_oat_packs }}
         run: |
           agent-ci skills install --home-root "$RUNNER_TEMP/agent-ci-home" --workspace target --oat-pack "$PACKS" --oat-bin "$RUNNER_TEMP/agent-ci-oat-bin"
-          echo "$RUNNER_TEMP/agent-ci-oat-bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/agent-ci-oat-bin/bin" >> "$GITHUB_PATH"
 
       # Repository skills are repository content: installed at user scope they
       # become trusted instructions, so only edit runs (whose agent can already

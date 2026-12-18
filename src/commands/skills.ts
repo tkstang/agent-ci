@@ -4,11 +4,7 @@ import { optional, parseFlags, required } from '@agent-ci/commands/flags.js';
 import type { CommandSpec } from '@agent-ci/commands/types.js';
 import { CliError } from '@agent-ci/errors.js';
 import type { ProcessRunner } from '@agent-ci/harness/install.js';
-import {
-  installSkills,
-  OAT_CLI,
-  writeOatLauncher,
-} from '@agent-ci/skills/install.js';
+import { installSkills } from '@agent-ci/skills/install.js';
 
 const USAGE = `agent-ci skills install — install skills into a home root before a run.
 
@@ -26,9 +22,9 @@ is refused unless --allow-workspace-source (edit runs only). Pass the same
 names found in each provider view (.agents/skills, .claude/skills,
 .codex/skills, .cursor/skills, .config/opencode/skills).
 
---oat-bin writes an \`oat\` launcher for the same OAT command into <dir>
-(outside the workspace) so the agent can run the installed skills' oat
-commands; put <dir> on PATH before the run.`;
+--oat-bin installs the pinned OAT CLI into <dir> (outside the workspace) so
+the agent can run the installed skills' oat commands (with --oat-command, a
+launcher for that command instead); put <dir>/bin on PATH before the run.`;
 
 export function createSkillsCommand(
   deps: { readonly run?: ProcessRunner; readonly git?: string } = {},
@@ -75,6 +71,9 @@ export function createSkillsCommand(
           ? {}
           : { sourceDir: resolve(flags.source ?? '') }),
         ...(oatCommand === undefined ? {} : { oatCommand }),
+        ...(optional(flags['oat-bin']) === undefined
+          ? {}
+          : { oatBinDir: resolve(flags['oat-bin'] ?? '') }),
         allowWorkspaceSource: flags['allow-workspace-source'] === true,
         env: context.env,
         ...(deps.run === undefined ? {} : { run: deps.run }),
@@ -86,18 +85,10 @@ export function createSkillsCommand(
           `agent-ci skills: ~/${view}: ${names.join(', ') || '(empty)'}`,
         );
       }
-      const binDir = optional(flags['oat-bin']);
-      if (binDir === undefined || installed.value.oatPacks.length === 0) {
-        return installed.value;
+      if (installed.value.oatLauncher !== undefined) {
+        context.log(`agent-ci skills: oat at ${installed.value.oatLauncher}`);
       }
-      const launcher = await writeOatLauncher(
-        resolve(binDir),
-        workspace,
-        oatCommand ?? OAT_CLI,
-      );
-      if (!launcher.ok) throw CliError.fromFailure(launcher);
-      context.log(`agent-ci skills: oat launcher at ${launcher.value}`);
-      return { ...installed.value, oatLauncher: launcher.value };
+      return installed.value;
     },
   };
 }

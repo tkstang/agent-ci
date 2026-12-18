@@ -266,7 +266,8 @@ under "Skipped or failed items" when the run opens one; apply them
 interactively.
 
 With OAT packs installed, the agent can run the same pinned `oat` CLI that
-installed them, through a launcher on its `PATH`, so the skills' own checks
+installed them, installed outside the checkout and on its `PATH`, so the
+skills' own checks
 (`oat docs check`, nav sync, index generation) run. Tools from the target
 repository, such as its formatter, need its dependencies: set the target's
 `setupCommand`, for example `pnpm install --frozen-lockfile --ignore-scripts`.

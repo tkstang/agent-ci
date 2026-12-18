@@ -65,6 +65,13 @@ export function createGit(
     });
 }
 
+/** URL credentials and GitHub token shapes, masked before a message is shown. */
+function redactGit(line: string): string {
+  return line
+    .replaceAll(/(\b[a-z][\d+.a-z-]*:\/\/)[^\s/@]+@/giu, '$1***@')
+    .replaceAll(/\b(gh[opsur]_|github_pat_)\w+/gu, '$1***');
+}
+
 /**
  * A git failure for error messages: the last line, preceded by the lines that
  * carry the reason. A rejected push ends with only "failed to push some
@@ -74,7 +81,7 @@ export function createGit(
 export function gitError(result: GitResult): string {
   const lines = result.stderr
     .split('\n')
-    .map((line) => line.trim())
+    .map((line) => redactGit(line.trim()))
     .filter((line) => line !== '');
   const last = lines.at(-1);
   if (last === undefined) return `git exited with ${result.code ?? 'no code'}`;
