@@ -483,6 +483,33 @@ jobs:
           path: ${{ runner.temp }}/agent-ci-result
           merge-multiple: true
 
+      # OAT analysis artifacts are never committed: extract them from the
+      # verified run result and attach them as one unzipped file the pull
+      # request body links to. The file name is the artifact name, so it
+      # carries the run artifact's (unique per workflow run) name.
+      - name: Extract the OAT analysis
+        id: analysis
+        env:
+          RESULT_DIGEST: ${{ needs.agent.outputs.result_digest }}
+          NAME: ${{ inputs.artifact_name }}
+        run: >-
+          agent-ci analysis --result-dir "$RUNNER_TEMP/agent-ci-result"
+          --out "$RUNNER_TEMP/agent-ci-analysis/$NAME-analysis.md"
+          --result-digest "$RESULT_DIGEST" --github-output
+
+      - name: Attach the OAT analysis
+        id: analysis-upload
+        if: steps.analysis.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          # archive: false uploads under the file's name, but overwrite
+          # deletes by this input, so the two must match for a rerun.
+          name: ${{ inputs.artifact_name }}-analysis.md
+          path: ${{ runner.temp }}/agent-ci-analysis/${{ inputs.artifact_name }}-analysis.md
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+
       - name: Publish
         id: publish
         env:
@@ -497,12 +524,13 @@ jobs:
           ADOPT: ${{ inputs.adopt_branch }}
           PATH_POLICY: ${{ inputs.path_policy || inputs.preset }}
           RESULT_DIGEST: ${{ needs.agent.outputs.result_digest }}
+          ANALYSIS_URL: ${{ steps.analysis-upload.outputs.artifact-url }}
         run: >-
           agent-ci publish --result-dir "$RUNNER_TEMP/agent-ci-result" --cwd target
           --repo "$TARGET_REPOSITORY" --publish-pr "$PUBLISH_PR" --branch "$BRANCH"
           --base "$BASE" --title "$TITLE" --comment-on "$COMMENT_PR"
           --comment-author "$PUBLISHER_LOGIN" --adopt "$ADOPT" --path-policy "$PATH_POLICY"
-          --result-digest "$RESULT_DIGEST" --github-output
+          --result-digest "$RESULT_DIGEST" --analysis-url "$ANALYSIS_URL" --github-output
 
       - name: Notify
         if: always() && steps.publish.outcome != 'skipped'

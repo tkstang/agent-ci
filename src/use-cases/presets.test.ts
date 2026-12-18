@@ -73,7 +73,6 @@ describe('path policies', () => {
         'packages/api/AGENTS.md',
         'CLAUDE.md',
         '.oat/tracking.json',
-        '.oat/repo/analysis/docs-2026-10-25-1000.md',
       ],
       [
         // Review probe: agent, command and prompt definitions and rules.
@@ -141,7 +140,6 @@ describe('path policies', () => {
         '.github/copilot-instructions.md',
         '.github/instructions/ts.instructions.md',
         '.oat/tracking.json',
-        '.oat/repo/analysis/agent-instructions-2026-10-25.md',
       ],
       [
         // Review probe: hook and permission configuration.

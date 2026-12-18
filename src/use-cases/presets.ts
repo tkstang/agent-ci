@@ -63,6 +63,9 @@ const AGENT_BOUNDARY = [
   '- Do not post notifications.',
 ];
 
+const ANALYSIS_NOTE =
+  '- Write the analysis artifact under .oat/repo/analysis/ as the skill says. The publisher never commits it; it attaches it to the run and links it from the pull request, so do not count it as a documentation change.';
+
 const TRACKING = [
   'Tracking:',
   '- When .oat/scripts/resolve-tracking.sh exists, treat it as the source of truth for tracking and delta behavior.',
@@ -150,7 +153,8 @@ function docsUpdatePrompt(context: PromptContext): string {
     '- Do not create helper scripts, audit tools, CI checks, or other non-documentation files.',
     '- Edit existing docs-tree content, tracked Markdown, and OAT tracking only.',
     ...AGENT_BOUNDARY,
-    '- The publisher refuses any change outside documentation files (Markdown, MDX and images under docs directories, navigation data files there such as meta.json, sidebars.json or toc.yml, root-level Markdown, AGENTS.md, CLAUDE.md and GEMINI.md) and the OAT tracking and analysis artifacts. It refuses any other JSON or YAML file (package.json, vercel.json, tsconfig.json, editor tasks, site config), executables and symlinks.',
+    '- The publisher refuses any change outside documentation files (Markdown, MDX and images under docs directories, navigation data files there such as meta.json, sidebars.json or toc.yml, root-level Markdown, AGENTS.md, CLAUDE.md and GEMINI.md) and .oat/tracking.json. It refuses any other JSON or YAML file (package.json, vercel.json, tsconfig.json, editor tasks, site config), executables and symlinks.',
+    ANALYSIS_NOTE,
     '',
     ...footer(context),
   ].join('\n');
@@ -175,7 +179,8 @@ function instructionsUpdatePrompt(context: PromptContext): string {
     '',
     'Agent boundary:',
     ...AGENT_BOUNDARY,
-    '- The publisher refuses any change outside instruction files (AGENTS.md, CLAUDE.md, GEMINI.md), rules directories, Copilot instructions and the OAT tracking and analysis artifacts; settings, hooks, permission and MCP files, skills and agent, command or prompt definitions are always refused.',
+    '- The publisher refuses any change outside instruction files (AGENTS.md, CLAUDE.md, GEMINI.md), rules directories, Copilot instructions and .oat/tracking.json; settings, hooks, permission and MCP files, skills and agent, command or prompt definitions are always refused.',
+    ANALYSIS_NOTE,
     '',
     ...footer(context),
   ].join('\n');
@@ -216,11 +221,13 @@ export const PRESETS: Readonly<Record<PresetName, Preset>> = Object.freeze({
 /** Agent and tool configuration directories, at any depth (skills, agents, commands, hooks, settings). */
 const PROVIDER_DIRS =
   /(?:^|\/)\.(?:agents|claude|codex|cursor|gemini|windsurf|opencode)\//u;
-/** OAT files the agent presets write: tracking and analysis artifacts only. */
-const OAT_ARTIFACTS = [
-  /^\.oat\/tracking\.json$/u,
-  /^\.oat\/repo\/analysis\/(?:[^/]+\/)*[^/]+\.(?:md|json)$/u,
-];
+/**
+ * OAT files the agent presets commit: the tracking manifest only. Their
+ * analysis artifacts (`.oat/repo/analysis/`) are never committed; the
+ * publisher drops them before this policy runs and the workflow attaches
+ * them to the run (see publish/analysis.ts).
+ */
+const OAT_ARTIFACTS = [/^\.oat\/tracking\.json$/u];
 /** Instruction file names allowed anywhere outside a denied tree. */
 const INSTRUCTION_FILES = /(?:^|\/)(?:AGENTS|CLAUDE|GEMINI)\.md$/u;
 
@@ -262,12 +269,12 @@ const LOCKFILES =
  *   data files there by name (`meta.json`, `_meta.json`, `_category_.json`,
  *   `sidebars.json`, `mint.json`, `docs.json`, `_category_.yml`, `toc.yml`,
  *   `_toc.yml`, `nav.yml`), root-level Markdown, instruction files
- *   (AGENTS.md, CLAUDE.md, GEMINI.md) anywhere, and the OAT tracking and
- *   analysis artifacts. Never other JSON/YAML, agent or tool configuration
+ *   (AGENTS.md, CLAUDE.md, GEMINI.md) anywhere, and the OAT tracking
+ *   manifest. Never other JSON/YAML, agent or tool configuration
  *   directories, `.github/`, `.vscode/`, executables or symlinks.
  * - instructions-update: instruction files, rules directories
  *   (`.claude/rules`, `.cursor/rules`, `.agents/rules`, `.windsurf/rules`),
- *   Copilot instructions and the OAT artifacts. Never settings, hooks,
+ *   Copilot instructions and the OAT tracking manifest. Never settings, hooks,
  *   permission or MCP files, skills, agent/command/prompt definitions, OAT
  *   scripts, CI, executables or symlinks.
  * - tools-update: OAT-managed trees and root git metadata (the deterministic
