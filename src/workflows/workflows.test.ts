@@ -406,6 +406,12 @@ describe('run-agent.yml', () => {
     expect(step(agent, 'Install skills into the per-job home').run).toContain(
       '--home-root "$RUNNER_TEMP/agent-ci-home"',
     );
+    // The OAT skills call `oat`: its launcher is on PATH for the agent step.
+    const skills = step(agent, 'Install skills into the per-job home').run;
+    expect(skills).toContain('--oat-bin "$RUNNER_TEMP/agent-ci-oat-bin"');
+    expect(skills).toContain(
+      'echo "$RUNNER_TEMP/agent-ci-oat-bin/bin" >> "$GITHUB_PATH"',
+    );
     expect(step(agent, 'Trust the target checkout for git').run).toBe(
       'git config --global --add safe.directory "$GITHUB_WORKSPACE/target"',
     );

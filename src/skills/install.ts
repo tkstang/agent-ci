@@ -1,6 +1,7 @@
-import { readdir } from 'node:fs/promises';
+import { lstat, mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 
+import { writeOwnedFile } from '@agent-ci/files.js';
 import { BASE_ENV_ALLOWLIST } from '@agent-ci/harness/env.js';
 import {
   createHomeRoot,
@@ -28,8 +29,11 @@ import {
  * `~/.claude/skills`); a plain skills directory can be copied as well.
  */
 
-/** The OAT CLI, pinned (the version qualified locally on 2026-10-25). */
-export const OAT_CLI = ['npx', '--yes', '@open-agent-toolkit/cli@0.3.33'];
+/** The OAT CLI package, pinned (the version qualified locally on 2026-10-25). */
+export const OAT_CLI_SPEC = '@open-agent-toolkit/cli@0.3.33';
+
+/** The OAT CLI command used to install packs. */
+export const OAT_CLI = ['npx', '--yes', OAT_CLI_SPEC];
 
 /** OAT providers enabled for user-scope sync (OAT has no OpenCode provider). */
 export const OAT_PROVIDERS = 'claude,codex,cursor';
@@ -61,6 +65,12 @@ export interface InstallSkillsOptions {
   readonly allowWorkspaceSource?: boolean;
   /** OAT CLI command and leading args (default: pinned `npx`). */
   readonly oatCommand?: readonly string[];
+  /**
+   * Also provide `oat` for the agent: `<oatBinDir>/bin/oat`, outside the
+   * workspace. By default the pinned CLI is installed there (see
+   * installOatLauncher); with `oatCommand` it is a launcher for that command.
+   */
+  readonly oatBinDir?: string;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly run?: ProcessRunner;
   readonly git?: string;
@@ -72,6 +82,8 @@ export interface InstalledSkills {
   readonly oatPacks: readonly string[];
   /** Skill names per view (relative to HOME); absent views are omitted. */
   readonly views: Readonly<Record<string, readonly string[]>>;
+  /** The agent's `oat`, when `oatBinDir` was given. */
+  readonly oatLauncher?: string;
 }
 
 async function listView(dir: string): Promise<string[] | undefined> {
@@ -127,23 +139,24 @@ export async function installSkills(
     if (!seeded.ok) return seeded;
   }
 
+  // No credential or config home from the parent: allowlisted base
+  // variables plus the root's own HOME and XDG directories.
+  const env: Record<string, string> = {};
+  for (const name of BASE_ENV_ALLOWLIST) {
+    const value = options.env[name];
+    if (value !== undefined) env[name] = value;
+  }
+  Object.assign(env, layout.env, {
+    NO_COLOR: '1',
+    npm_config_update_notifier: 'false',
+  });
+  const run = options.run ?? defaultProcessRunner;
+
   if (options.oatPacks.length > 0) {
-    const run = options.run ?? defaultProcessRunner;
     const [command, ...prefix] = options.oatCommand ?? OAT_CLI;
     if (command === undefined) {
       return failure('E_INVALID_INPUT', 'empty OAT command');
     }
-    // No credential or config home from the parent: allowlisted base
-    // variables plus the root's own HOME and XDG directories.
-    const env: Record<string, string> = {};
-    for (const name of BASE_ENV_ALLOWLIST) {
-      const value = options.env[name];
-      if (value !== undefined) env[name] = value;
-    }
-    Object.assign(env, layout.env, {
-      NO_COLOR: '1',
-      npm_config_update_notifier: 'false',
-    });
     const steps: string[][] = [
       ['init', '--scope', 'user', '--no-project-guidance', '--no-hook'],
       ...options.oatPacks.map((pack) => [
@@ -183,10 +196,101 @@ export async function installSkills(
     const names = await listView(path.join(layout.home, view));
     if (names !== undefined) views[view] = names;
   }
+  let oatLauncher: string | undefined;
+  if (options.oatBinDir !== undefined && options.oatPacks.length > 0) {
+    const launcher = await installOatLauncher({
+      dir: options.oatBinDir,
+      workspaceRoot: boundary.value.root,
+      command: options.oatCommand,
+      run,
+      env,
+    });
+    if (!launcher.ok) return launcher;
+    oatLauncher = launcher.value;
+  }
   return success({
     homeRoot: layout.root,
     home: layout.home,
     oatPacks: options.oatPacks,
     views,
+    ...(oatLauncher === undefined ? {} : { oatLauncher }),
   });
+}
+
+const SHELL_SAFE = /^[\w@%+=:,./-]+$/u;
+
+/**
+ * Provide `oat` for the agent at `<dir>/bin/oat`, before the step that holds
+ * the model credential. The pinned CLI is installed into `dir` with `npm
+ * install --global --prefix`, run from `dir`: calling it by path from the
+ * target checkout runs exactly this package, where `npx` there would honor
+ * the checkout's `.npmrc` and could resolve a package the checkout supplies.
+ * `dir` must be outside the workspace, physically (symlinks resolved).
+ */
+async function installOatLauncher(input: {
+  readonly dir: string;
+  readonly workspaceRoot: string;
+  readonly command: readonly string[] | undefined;
+  readonly run: ProcessRunner;
+  readonly env: Readonly<Record<string, string>>;
+}): Promise<Result<string>> {
+  const inside = failure(
+    'E_INVALID_INPUT',
+    'the oat launcher directory must be outside the workspace',
+  );
+  if (isWithin(input.workspaceRoot, path.resolve(input.dir))) return inside;
+  await mkdir(input.dir, { recursive: true });
+  const dir = await resolveRealPath(input.dir);
+  if (isWithin(input.workspaceRoot, dir)) return inside;
+  const launcher = path.join(dir, 'bin', 'oat');
+
+  if (input.command === undefined) {
+    const installed = await input.run(
+      'npm',
+      [
+        'install',
+        '--global',
+        '--prefix',
+        dir,
+        '--no-audit',
+        '--no-fund',
+        '--loglevel=error',
+        OAT_CLI_SPEC,
+      ],
+      { cwd: dir, env: input.env, timeoutMs: OAT_TIMEOUT_MS },
+    );
+    if (installed.exitCode !== 0) {
+      return failure(
+        'E_HOME_ROOT',
+        `npm install ${OAT_CLI_SPEC} failed (exit ${installed.exitCode ?? 'none'}): ${installed.stderr.trim().split('\n').at(-1) ?? ''}`.slice(
+          0,
+          400,
+        ),
+      );
+    }
+    try {
+      await lstat(launcher);
+    } catch {
+      return failure(
+        'E_HOME_ROOT',
+        `npm install ${OAT_CLI_SPEC} did not provide bin/oat`,
+      );
+    }
+    return success(launcher);
+  }
+
+  const unsafe = input.command.find((part) => !SHELL_SAFE.test(part));
+  if (unsafe !== undefined) {
+    return failure(
+      'E_INVALID_INPUT',
+      `cannot write an oat launcher for the command part ${JSON.stringify(unsafe)}`,
+    );
+  }
+  await mkdir(path.dirname(launcher), { recursive: true });
+  await writeOwnedFile(
+    launcher,
+    `#!/bin/sh\nexec ${input.command.join(' ')} "$@"\n`,
+    0o755,
+  );
+  return success(launcher);
 }

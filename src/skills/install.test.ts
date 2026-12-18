@@ -1,17 +1,20 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
   readFile,
   readlink,
   realpath,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 import { run } from '@agent-ci/cli.js';
-import { installSkills } from '@agent-ci/skills/install.js';
+import type { ProcessRunner } from '@agent-ci/harness/install.js';
+import { installSkills, OAT_CLI_SPEC } from '@agent-ci/skills/install.js';
 import { describe, expect, it } from 'vitest';
 
 const SYNTHETIC = 'synthetic-parent-credential-0123';
@@ -140,12 +143,46 @@ describe('installSkills', () => {
         '',
         '--oat-command',
         oat,
+        '--oat-bin',
+        path.join(base, 'bin'),
       ],
       { cwd: base, env: { PATH: process.env.PATH }, log: () => undefined },
     );
     expect(cli.envelope).toMatchObject({
       ok: true,
-      data: { oatPacks: ['core', 'docs'] },
+      data: {
+        oatPacks: ['core', 'docs'],
+        oatLauncher: path.join(base, 'bin', 'bin', 'oat'),
+      },
+    });
+    // The agent's `oat` runs the same OAT command that installed the packs.
+    const home = path.join(base, 'launcher-home');
+    await mkdir(home);
+    execFileSync(path.join(base, 'bin', 'bin', 'oat'), ['init'], {
+      env: { PATH: process.env.PATH, HOME: home },
+    });
+    expect(existsSync(path.join(home, '.agents', 'skills'))).toBe(true);
+
+    const inside = await run(
+      [
+        'skills',
+        'install',
+        '--home-root',
+        root,
+        '--workspace',
+        ws,
+        '--oat-pack',
+        'core',
+        '--oat-command',
+        oat,
+        '--oat-bin',
+        path.join(ws, 'bin'),
+      ],
+      { cwd: base, env: { PATH: process.env.PATH }, log: () => undefined },
+    );
+    expect(inside.envelope).toMatchObject({
+      ok: false,
+      code: 'E_INVALID_INPUT',
     });
   });
 
@@ -195,5 +232,72 @@ describe('installSkills', () => {
       log: () => undefined,
     });
     expect(cli.envelope).toMatchObject({ ok: false, code: 'E_INVALID_INPUT' });
+  });
+  it('installs the pinned OAT CLI outside the checkout for the agent, never through npx in the checkout', async () => {
+    const { base, ws, root } = await workspaceAndRoot();
+    const oat = await fakeOat(base);
+    const calls: { command: string; args: readonly string[]; cwd: string }[] =
+      [];
+    const runner: ProcessRunner = async (command, args, options) => {
+      calls.push({ command, args, cwd: options.cwd });
+      if (command === 'npm') {
+        const prefix = args[args.indexOf('--prefix') + 1] ?? '';
+        await mkdir(path.join(prefix, 'bin'), { recursive: true });
+        await writeFile(path.join(prefix, 'bin', 'oat'), '#!/bin/sh\n', {
+          mode: 0o755,
+        });
+        return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
+      }
+      // The pack install: `npx --yes <spec> <oat args>` runs the fake CLI.
+      const out = execFileSync(oat, args.slice(2), {
+        cwd: options.cwd,
+        env: options.env,
+      });
+      return {
+        exitCode: 0,
+        stdout: out.toString(),
+        stderr: '',
+        timedOut: false,
+      };
+    };
+    const installed = await installSkills({
+      homeRoot: root,
+      workspace: ws,
+      oatPacks: ['docs'],
+      oatBinDir: path.join(base, 'oat-dir'),
+      env: { PATH: process.env.PATH },
+      run: runner,
+    });
+    expect(installed.ok ? installed.value.oatLauncher : installed).toBe(
+      path.join(base, 'oat-dir', 'bin', 'oat'),
+    );
+    const npm = calls.find((call) => call.command === 'npm');
+    expect(npm?.cwd).toBe(path.join(base, 'oat-dir'));
+    expect(npm?.args).toEqual(
+      expect.arrayContaining([
+        'install',
+        '--global',
+        '--prefix',
+        path.join(base, 'oat-dir'),
+        OAT_CLI_SPEC,
+      ]),
+    );
+  });
+
+  it('refuses an oat directory that resolves into the workspace', async () => {
+    const { base, ws, root } = await workspaceAndRoot();
+    const oat = await fakeOat(base);
+    await symlink(path.join(ws, 'inside'), path.join(base, 'link'));
+    await mkdir(path.join(ws, 'inside'));
+    const installed = await installSkills({
+      homeRoot: root,
+      workspace: ws,
+      oatPacks: ['docs'],
+      oatCommand: [oat],
+      oatBinDir: path.join(base, 'link'),
+      env: { PATH: process.env.PATH },
+    });
+    expect(installed.ok ? 'ok' : installed.code).toBe('E_INVALID_INPUT');
+    expect(existsSync(path.join(ws, 'inside', 'bin'))).toBe(false);
   });
 });

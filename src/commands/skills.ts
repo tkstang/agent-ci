@@ -10,7 +10,8 @@ const USAGE = `agent-ci skills install — install skills into a home root befor
 
   agent-ci skills install --home-root <dir> --workspace <dir>
                           [--oat-pack <name[,name]>]... [--source <dir>]
-                          [--oat-command <path>] [--allow-workspace-source]
+                          [--oat-command <path>] [--oat-bin <dir>]
+                          [--allow-workspace-source]
 
 Creates (or reuses) the home root, which must not overlap the workspace, then
 installs OAT packs at user scope with HOME inside the root (pinned OAT CLI via
@@ -19,7 +20,11 @@ under --source. A --source inside the workspace is repository content and
 is refused unless --allow-workspace-source (edit runs only). Pass the same
 --home-root to agent-ci run. Reports the skill
 names found in each provider view (.agents/skills, .claude/skills,
-.codex/skills, .cursor/skills, .config/opencode/skills).`;
+.codex/skills, .cursor/skills, .config/opencode/skills).
+
+--oat-bin installs the pinned OAT CLI into <dir> (outside the workspace) so
+the agent can run the installed skills' oat commands (with --oat-command, a
+launcher for that command instead); put <dir>/bin on PATH before the run.`;
 
 export function createSkillsCommand(
   deps: { readonly run?: ProcessRunner; readonly git?: string } = {},
@@ -43,14 +48,20 @@ export function createSkillsCommand(
           'oat-pack': { type: 'string', multiple: true },
           source: { type: 'string' },
           'oat-command': { type: 'string' },
+          'oat-bin': { type: 'string' },
           'allow-workspace-source': { type: 'boolean' },
         },
         USAGE,
       );
       const resolve = (value: string) => path.resolve(context.cwd, value);
+      const workspace = resolve(required(flags.workspace, '--workspace'));
+      const oatCommand =
+        optional(flags['oat-command']) === undefined
+          ? undefined
+          : [flags['oat-command'] ?? ''];
       const installed = await installSkills({
         homeRoot: resolve(required(flags['home-root'], '--home-root')),
-        workspace: resolve(required(flags.workspace, '--workspace')),
+        workspace,
         // Comma-separated values; empty values are unset workflow inputs.
         oatPacks: (flags['oat-pack'] ?? [])
           .flatMap((value) => value.split(','))
@@ -59,9 +70,10 @@ export function createSkillsCommand(
         ...(optional(flags.source) === undefined
           ? {}
           : { sourceDir: resolve(flags.source ?? '') }),
-        ...(optional(flags['oat-command']) === undefined
+        ...(oatCommand === undefined ? {} : { oatCommand }),
+        ...(optional(flags['oat-bin']) === undefined
           ? {}
-          : { oatCommand: [flags['oat-command'] ?? ''] }),
+          : { oatBinDir: resolve(flags['oat-bin'] ?? '') }),
         allowWorkspaceSource: flags['allow-workspace-source'] === true,
         env: context.env,
         ...(deps.run === undefined ? {} : { run: deps.run }),
@@ -72,6 +84,9 @@ export function createSkillsCommand(
         context.log(
           `agent-ci skills: ~/${view}: ${names.join(', ') || '(empty)'}`,
         );
+      }
+      if (installed.value.oatLauncher !== undefined) {
+        context.log(`agent-ci skills: oat at ${installed.value.oatLauncher}`);
       }
       return installed.value;
     },

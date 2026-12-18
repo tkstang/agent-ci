@@ -207,6 +207,11 @@ export function createPublishCommand(
           ? {}
           : { commentKey: flags['comment-key'] }),
         runUrl: flags['run-url'] ?? runUrlFromEnv(context.env),
+        // The workflows publish to the calling repository with its job
+        // GITHUB_TOKEN and to any other repository with the target token.
+        jobToken:
+          context.env.GITHUB_ACTIONS === 'true' &&
+          context.env.GITHUB_REPOSITORY?.toLowerCase() === repo.toLowerCase(),
         author: {
           name: flags['author-name'] ?? ACTIONS_BOT.name,
           email: flags['author-email'] ?? ACTIONS_BOT.email,
