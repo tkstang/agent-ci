@@ -502,6 +502,9 @@ jobs:
         if: steps.analysis.outputs.present == 'true'
         uses: actions/upload-artifact@v7
         with:
+          # archive: false uploads under the file's name, but overwrite
+          # deletes by this input, so the two must match for a rerun.
+          name: ${{ inputs.artifact_name }}-analysis.md
           path: ${{ runner.temp }}/agent-ci-analysis/${{ inputs.artifact_name }}-analysis.md
           archive: false
           overwrite: true

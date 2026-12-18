@@ -404,6 +404,9 @@ describe('run-agent.yml', () => {
     expect(extract.run).toContain('--result-digest "$RESULT_DIGEST"');
     const upload = step(jobs.publish ?? {}, 'Attach the OAT analysis');
     expect(upload.with).toMatchObject({
+      // overwrite deletes by name: it must equal the uploaded file's name.
+      name: '${{ inputs.artifact_name }}-analysis.md',
+      overwrite: true,
       path: '${{ runner.temp }}/agent-ci-analysis/${{ inputs.artifact_name }}-analysis.md',
       archive: false,
     });
