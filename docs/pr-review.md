@@ -242,8 +242,6 @@ is off unless the caller sets `verify: true`.
        command: node_modules/.bin/vitest run
    ```
 
-````
-
 Limits: 1-10 checks with unique names matching `[a-z][a-z0-9-]{0,39}`, a
 command of at most 2 KiB, a timeout of 1-30 minutes (default 10), a
 one-line description of at most 200 characters, and a 64 KiB file. The
@@ -306,4 +304,3 @@ Use it only on pull requests whose code you would run yourself. agent-ci
 still applies the isolation the host offers (Linux namespaces with a
 read-only host, the macOS sandbox) and pins the harness binary, as hygiene.
 Details are in [Security model](security-model.md#verify-review).
-````

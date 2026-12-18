@@ -42,6 +42,24 @@ export interface RenderContext {
    * no workflow runs; other tokens start them normally.
    */
   readonly jobToken?: boolean | undefined;
+  /**
+   * The run wrote OAT analysis artifacts, which are not committed; `url` is
+   * the run artifact they were attached to, when the workflow uploaded one.
+   */
+  readonly analysis?: { readonly url?: string | undefined } | undefined;
+}
+
+function analysisSection(context: RenderContext): string[] {
+  if (context.analysis === undefined) return [];
+  const { url } = context.analysis;
+  return [
+    '### Analysis',
+    '',
+    url === undefined
+      ? 'The OAT analysis behind these changes is not committed; it is in the run artifact.'
+      : `The OAT analysis behind these changes is not committed: [view the analysis](${url}) (a run artifact; it expires with the run's artifacts).`,
+    '',
+  ];
 }
 
 function reportSection(result: RunResult): string[] {
@@ -87,6 +105,7 @@ export function renderPullBody(
       '',
       ...files,
       '',
+      ...analysisSection(context),
       ...(errors.length === 0
         ? []
         : ['### Skipped or failed items', '', ...errors, '']),

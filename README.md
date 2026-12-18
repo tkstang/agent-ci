@@ -57,9 +57,12 @@ Start at the [documentation index](docs/index.md):
 - [Workflows](docs/workflows.md)
 - [PR commands](docs/pr-commands.md)
 - [PR review](docs/pr-review.md)
+- [Choosing how models run](docs/running-models.md)
 - [Configuration and credentials](docs/configuration.md)
 - [Using agent-ci from another repository](docs/fleet-repo.md)
 - [Security model](docs/security-model.md)
+- [Artifact identity conformance](docs/artifact-conformance.md)
+- [Contributing to documentation](docs/contributing.md)
 
 ## Development
 

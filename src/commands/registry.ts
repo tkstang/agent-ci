@@ -1,3 +1,4 @@
+import { analysisCommand } from '@agent-ci/commands/analysis.js';
 import { digestCommand } from '@agent-ci/commands/digest.js';
 import { doctorCommand } from '@agent-ci/commands/doctor.js';
 import { harnessCommand } from '@agent-ci/commands/harness.js';
@@ -28,6 +29,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   harnessCommand,
   skillsCommand,
   publishCommand,
+  analysisCommand,
   reviewCommand,
   prRunCommand,
   presetCommand,

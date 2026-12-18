@@ -120,9 +120,11 @@ model secrets than it needs gives every reviewer job all of them (see
 | Allow GitHub Actions to create pull requests          | Calling repository: Settings, Actions, General, Workflow permissions | When the caller publishes pull requests with `GITHUB_TOKEN` (`publish_pr: true`, the wrappers, fan-out). |
 | Labels `agent-ci:review` and `agent-ci:verify-review` | Reviewed repository                                                  | For label-triggered PR review.                                                                           |
 
-agent-ci always publishes to the calling repository with `GITHUB_TOKEN`; no
-input accepts another token for the calling repository. GitHub treats events
-made with `GITHUB_TOKEN` specially:
+By default, static-branch publishing to the calling repository uses the job's
+`GITHUB_TOKEN`; only `pr-agent.yml` accepts a different token for the calling
+repository (`AGENT_CI_PUBLISH_TOKEN`, see
+[PR command publishing token](#pr-command-publishing-token)). GitHub treats
+events made with `GITHUB_TOKEN` specially:
 
 - **Pull request events** (`opened`, `synchronize`, `reopened`) on a pull
   request agent-ci opened or updated create `pull_request` runs that wait
@@ -134,9 +136,11 @@ made with `GITHUB_TOKEN` specially:
   workflow run.
 
 To get CI without approval, publish with a token other than `GITHUB_TOKEN`,
-for example a GitHub App token. That is possible only for another
-repository's target: pass the token as `AGENT_CI_TARGET_TOKEN` and set
-`publisher_login` to the identity it acts as, such as `my-app[bot]`.
+for example a GitHub App token. For static-branch publishing, that is possible
+only for another repository's target: pass the token as `AGENT_CI_TARGET_TOKEN`
+and set `publisher_login` to the identity it acts as, such as `my-app[bot]`.
+For a PR command in the calling repository, pass `AGENT_CI_PUBLISH_TOKEN` as
+described in [PR command publishing token](#pr-command-publishing-token).
 
 ## Self-hosted runners and the proxy
 

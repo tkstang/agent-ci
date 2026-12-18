@@ -68,6 +68,9 @@ Flags:
   --result-digest <hex>      Refuse the result directory unless its content
                              digest (agent-ci digest) matches; workflows pass
                              the agent job's digest.
+  --analysis-url <url>       Link the pull request body to this https URL
+                             of the run's OAT analysis artifact (agent-ci
+                             analysis). Analysis files are never committed.
   --github-output            Write status, pr_url, pr_action, comment_url to
                              $GITHUB_OUTPUT.
 
@@ -123,12 +126,24 @@ export function createPublishCommand(
           'github-output': { type: 'boolean' },
           adopt: { type: 'string' },
           'path-policy': { type: 'string' },
+          'analysis-url': { type: 'string' },
         },
         USAGE,
       );
       const adopt = optional(parsed.adopt);
       if (adopt !== undefined && !['true', 'false'].includes(adopt)) {
         throw new CliError('E_INVALID_INPUT', '--adopt must be true or false');
+      }
+      const analysisUrl = optional(parsed['analysis-url']);
+      // Embedded in the pull request body as a Markdown link target.
+      if (
+        analysisUrl !== undefined &&
+        !/^https:\/\/[^\s()<>[\]`]+$/u.test(analysisUrl)
+      ) {
+        throw new CliError(
+          'E_INVALID_INPUT',
+          '--analysis-url must be an https URL without spaces, brackets or parentheses',
+        );
       }
       const policyName = optional(parsed['path-policy']);
       if (policyName !== undefined && !isPathPolicyName(policyName)) {
@@ -212,6 +227,7 @@ export function createPublishCommand(
         jobToken:
           context.env.GITHUB_ACTIONS === 'true' &&
           context.env.GITHUB_REPOSITORY?.toLowerCase() === repo.toLowerCase(),
+        ...(analysisUrl === undefined ? {} : { analysisUrl }),
         author: {
           name: flags['author-name'] ?? ACTIONS_BOT.name,
           email: flags['author-email'] ?? ACTIONS_BOT.email,
