@@ -37,6 +37,15 @@ export interface GitHubClient {
   listComments(issue: number): Promise<Result<IssueComment[]>>;
   createComment(issue: number, body: string): Promise<Result<IssueComment>>;
   updateComment(id: number, body: string): Promise<Result<IssueComment>>;
+  /**
+   * Create or update (a new version of) this token's pull request artifact
+   * by name: a Markdown document GitHub renders on the pull request.
+   */
+  putPullArtifact(
+    pull: number,
+    name: string,
+    input: { body: string; commitOid: string },
+  ): Promise<Result<{ number: number }>>;
 }
 
 export interface GitHubClientOptions {
@@ -191,6 +200,20 @@ export function createGitHubClient(
         { body },
       );
       return created.ok ? success(toComment(created.value)) : created;
+    },
+    async putPullArtifact(pull, artifact, input) {
+      const put = await call<{ number?: unknown }>(
+        'PUT',
+        `${repoPath}/pulls/${pull}/artifacts/${encodeURIComponent(artifact)}`,
+        { type: 'generic', body: input.body, commit_oid: input.commitOid },
+      );
+      if (!put.ok) return put;
+      return typeof put.value.number === 'number'
+        ? success({ number: put.value.number })
+        : failure(
+            'E_PUBLISH',
+            'GitHub returned no pull request artifact number',
+          );
     },
     async updateComment(id, body) {
       const updated = await call<RawComment>(

@@ -7,7 +7,11 @@ import {
   RunResultSchema,
   validateRunResult,
 } from '@agent-ci/contracts/run-result.js';
-import { splitAnalysis } from '@agent-ci/publish/analysis.js';
+import {
+  ANALYSIS_ARTIFACT,
+  renderAnalysis,
+  splitAnalysis,
+} from '@agent-ci/publish/analysis.js';
 import {
   CHANGE_SET_FILE,
   type ChangeSet,
@@ -193,8 +197,6 @@ export interface PublishOptions {
   readonly runUrl?: string;
   /** The push uses the job's `GITHUB_TOKEN` (see RenderContext.jobToken). */
   readonly jobToken?: boolean;
-  /** Where the run's OAT analysis artifact was attached (see analysis.ts). */
-  readonly analysisUrl?: string;
   readonly author: CommitIdentity;
   /** GITHUB_TOKEN cannot push `.github/workflows/*`; refuse those by default. */
   readonly allowWorkflowChanges?: boolean;
@@ -230,6 +232,10 @@ export interface PublishReport {
   readonly comment:
     | { readonly action: 'created' | 'updated'; readonly url: string }
     | { readonly action: 'skipped'; readonly reason: string };
+  /** The OAT analysis pull request artifact (see analysis.ts). */
+  readonly analysis?:
+    | { readonly action: 'attached'; readonly url: string }
+    | { readonly action: 'failed'; readonly reason: string };
 }
 
 const WORKFLOW_PATH = /^\.github\/workflows\//iu;
@@ -323,6 +329,7 @@ export async function publishRun(
     viewer ??= await options.github.viewer();
     return viewer;
   };
+  let attached: PublishReport['analysis'];
   let pull: PublishReport['pull'] = {
     action: 'skipped',
     reason: 'pull request publishing not requested',
@@ -347,8 +354,9 @@ export async function publishRun(
         options.allowWorkflowChanges === true,
       );
       if (!checked.ok) return checked;
-      // Analysis artifacts are attached to the run, never committed.
+      // Analysis artifacts are attached to the pull request, never committed.
       const { published, analysis } = splitAnalysis(changeSet);
+      const analysisText = renderAnalysis(analysis);
       if (published.files.length === 0) {
         pull = {
           action: 'skipped',
@@ -412,30 +420,64 @@ export async function publishRun(
               }),
         });
         if (!branch.ok) return branch;
-        const body = renderPullBody(
-          result,
-          {
-            key: options.branch,
-            runUrl: options.runUrl,
-            jobToken: options.jobToken,
-            analysis:
-              analysis.length === 0 ? undefined : { url: options.analysisUrl },
-          },
-          published.files.map((entry) => entry.path),
-        );
-        const upserted =
+        const body = () =>
+          renderPullBody(
+            result,
+            {
+              key: options.branch,
+              runUrl: options.runUrl,
+              jobToken: options.jobToken,
+              analysis:
+                analysisText === null
+                  ? undefined
+                  : attached === undefined
+                    ? {}
+                    : attached.action === 'attached'
+                      ? { url: attached.url }
+                      : { failed: true },
+            },
+            published.files.map((entry) => entry.path),
+          );
+        // A failed attach is reported, never fatal: the branch is pushed.
+        const attach = async (number: number, url: string) => {
+          if (analysisText === null) return;
+          const put = await options.github.putPullArtifact(
+            number,
+            ANALYSIS_ARTIFACT,
+            { body: analysisText, commitOid: branch.value.commit },
+          );
+          attached = put.ok
+            ? {
+                action: 'attached',
+                url: `${url}/artifacts/${put.value.number}`,
+              }
+            : { action: 'failed', reason: put.message };
+        };
+        if (existing.value !== null) {
+          await attach(existing.value.number, existing.value.url);
+        }
+        let upserted =
           existing.value === null
             ? await options.github.createPull({
                 head: options.branch,
                 base: options.baseBranch,
                 title,
-                body,
+                body: body(),
               })
             : await options.github.updatePull(existing.value.number, {
                 title,
-                body,
+                body: body(),
               });
         if (!upserted.ok) return upserted;
+        if (existing.value === null && analysisText !== null) {
+          // The artifact needs the pull request; link it once attached.
+          await attach(upserted.value.number, upserted.value.url);
+          upserted = await options.github.updatePull(upserted.value.number, {
+            title,
+            body: body(),
+          });
+          if (!upserted.ok) return upserted;
+        }
         pull = {
           action:
             existing.value === null
@@ -482,5 +524,11 @@ export async function publishRun(
       url: written.value.url,
     };
   }
-  return success({ status: result.status, ok: result.ok, pull, comment });
+  return success({
+    status: result.status,
+    ok: result.ok,
+    pull,
+    comment,
+    ...(attached === undefined ? {} : { analysis: attached }),
+  });
 }

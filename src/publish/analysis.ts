@@ -4,11 +4,14 @@ import type { ChangeEntry, ChangeSet } from '@agent-ci/publish/changes.js';
  * OAT analysis artifacts (`.oat/repo/analysis/`) are machine-local
  * provenance: the agent presets write them so the apply step can read them,
  * but they are never committed. The publisher drops them from the change set
- * and the workflow attaches them to the run as a single-file artifact that
- * the pull request body links to.
+ * and attaches them to the pull request as one pull request artifact (a
+ * Markdown document GitHub renders), which the pull request body links to.
  */
 
 export const ANALYSIS_DIR = '.oat/repo/analysis/';
+
+/** The pull request artifact name; republishing adds a version. */
+export const ANALYSIS_ARTIFACT = 'oat-analysis';
 
 /** True for a repository-relative path inside the OAT analysis directory. */
 export function isAnalysisPath(file: string): boolean {
