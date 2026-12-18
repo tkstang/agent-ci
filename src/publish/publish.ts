@@ -7,6 +7,7 @@ import {
   RunResultSchema,
   validateRunResult,
 } from '@agent-ci/contracts/run-result.js';
+import { splitAnalysis } from '@agent-ci/publish/analysis.js';
 import {
   CHANGE_SET_FILE,
   type ChangeSet,
@@ -192,6 +193,8 @@ export interface PublishOptions {
   readonly runUrl?: string;
   /** The push uses the job's `GITHUB_TOKEN` (see RenderContext.jobToken). */
   readonly jobToken?: boolean;
+  /** Where the run's OAT analysis artifact was attached (see analysis.ts). */
+  readonly analysisUrl?: string;
   readonly author: CommitIdentity;
   /** GITHUB_TOKEN cannot push `.github/workflows/*`; refuse those by default. */
   readonly allowWorkflowChanges?: boolean;
@@ -344,97 +347,108 @@ export async function publishRun(
         options.allowWorkflowChanges === true,
       );
       if (!checked.ok) return checked;
-      if (options.pathPolicy !== undefined) {
-        const refused = findPolicyViolations(
-          changeSet.files,
-          options.pathPolicy.policy,
+      // Analysis artifacts are attached to the run, never committed.
+      const { published, analysis } = splitAnalysis(changeSet);
+      if (published.files.length === 0) {
+        pull = {
+          action: 'skipped',
+          reason: 'the run changed only OAT analysis artifacts',
+        };
+      } else {
+        if (options.pathPolicy !== undefined) {
+          const refused = findPolicyViolations(
+            published.files,
+            options.pathPolicy.policy,
+          );
+          if (refused.length > 0) {
+            return failure(
+              'E_PATH_POLICY',
+              `the ${options.pathPolicy.name} path policy refuses ${refused.length} changed path(s): ${refused.slice(0, 10).join(', ')}${refused.length > 10 ? ', …' : ''}`,
+              'Nothing was pushed. Inspect the run artifact; the wrapper may only change the paths its policy allows.',
+            );
+          }
+        }
+        const existing = await options.github.findOpenPull(
+          options.branch,
+          options.baseBranch,
         );
-        if (refused.length > 0) {
+        if (!existing.ok) return existing;
+        // Only a pull request this publisher opened is rewritten; checked
+        // before anything is pushed.
+        if (
+          existing.value !== null &&
+          existing.value.author !== undefined &&
+          existing.value.author !== (await identity())
+        ) {
           return failure(
-            'E_PATH_POLICY',
-            `the ${options.pathPolicy.name} path policy refuses ${refused.length} changed path(s): ${refused.slice(0, 10).join(', ')}${refused.length > 10 ? ', …' : ''}`,
-            'Nothing was pushed. Inspect the run artifact; the wrapper may only change the paths its policy allows.',
+            'E_PUBLISH',
+            `open pull request #${existing.value.number} from ${options.branch} was opened by ${existing.value.author}, not ${await identity()}`,
+            'Close it, or pass --comment-author with the identity this token publishes as.',
           );
         }
-      }
-      const existing = await options.github.findOpenPull(
-        options.branch,
-        options.baseBranch,
-      );
-      if (!existing.ok) return existing;
-      // Only a pull request this publisher opened is rewritten; checked
-      // before anything is pushed.
-      if (
-        existing.value !== null &&
-        existing.value.author !== undefined &&
-        existing.value.author !== (await identity())
-      ) {
-        return failure(
-          'E_PUBLISH',
-          `open pull request #${existing.value.number} from ${options.branch} was opened by ${existing.value.author}, not ${await identity()}`,
-          'Close it, or pass --comment-author with the identity this token publishes as.',
+        const title = renderPullTitle(result, options.title);
+        const branch = await publishStaticBranch({
+          git: options.git,
+          changeSet: published,
+          branch: options.branch,
+          baseBranch: options.baseBranch,
+          title,
+          author: options.author,
+          ...(options.branchPrefix === undefined
+            ? {}
+            : { branchPrefix: options.branchPrefix }),
+          adoptBranch: options.adoptBranch === true,
+          ...(options.allowWorkflowChanges === true &&
+          options.pathPolicy === undefined
+            ? {}
+            : {
+                checkPullDiff: (entries: readonly PullDiffEntry[]) =>
+                  checkPullDiff(entries, {
+                    allowWorkflowChanges: options.allowWorkflowChanges === true,
+                    ...(options.pathPolicy === undefined
+                      ? {}
+                      : { pathPolicy: options.pathPolicy }),
+                  }),
+              }),
+        });
+        if (!branch.ok) return branch;
+        const body = renderPullBody(
+          result,
+          {
+            key: options.branch,
+            runUrl: options.runUrl,
+            jobToken: options.jobToken,
+            analysis:
+              analysis.length === 0 ? undefined : { url: options.analysisUrl },
+          },
+          published.files.map((entry) => entry.path),
         );
-      }
-      const title = renderPullTitle(result, options.title);
-      const branch = await publishStaticBranch({
-        git: options.git,
-        changeSet,
-        branch: options.branch,
-        baseBranch: options.baseBranch,
-        title,
-        author: options.author,
-        ...(options.branchPrefix === undefined
-          ? {}
-          : { branchPrefix: options.branchPrefix }),
-        adoptBranch: options.adoptBranch === true,
-        ...(options.allowWorkflowChanges === true &&
-        options.pathPolicy === undefined
-          ? {}
-          : {
-              checkPullDiff: (entries: readonly PullDiffEntry[]) =>
-                checkPullDiff(entries, {
-                  allowWorkflowChanges: options.allowWorkflowChanges === true,
-                  ...(options.pathPolicy === undefined
-                    ? {}
-                    : { pathPolicy: options.pathPolicy }),
-                }),
-            }),
-      });
-      if (!branch.ok) return branch;
-      const body = renderPullBody(
-        result,
-        {
-          key: options.branch,
-          runUrl: options.runUrl,
-          jobToken: options.jobToken,
-        },
-        changeSet.files.map((entry) => entry.path),
-      );
-      const upserted =
-        existing.value === null
-          ? await options.github.createPull({
-              head: options.branch,
-              base: options.baseBranch,
-              title,
-              body,
-            })
-          : await options.github.updatePull(existing.value.number, {
-              title,
-              body,
-            });
-      if (!upserted.ok) return upserted;
-      pull = {
-        action:
+        const upserted =
           existing.value === null
-            ? 'created'
-            : branch.value.action === 'unchanged'
-              ? 'unchanged'
-              : 'updated',
-        url: upserted.value.url,
-        number: upserted.value.number,
-        branch: options.branch,
-        commit: branch.value.commit,
-      };
+            ? await options.github.createPull({
+                head: options.branch,
+                base: options.baseBranch,
+                title,
+                body,
+              })
+            : await options.github.updatePull(existing.value.number, {
+                title,
+                body,
+              });
+        if (!upserted.ok) return upserted;
+        pull = {
+          action:
+            existing.value === null
+              ? 'created'
+              : branch.value.action === 'unchanged'
+                ? 'unchanged'
+                : 'updated',
+          url: upserted.value.url,
+          number: upserted.value.number,
+          branch: options.branch,
+          commit: branch.value.commit,
+        };
+      }
     }
   }
 

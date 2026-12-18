@@ -1006,6 +1006,58 @@ describe('publishRun', () => {
     expect(body).not.toContain('GITHUB_TOKEN');
   });
 
+  it('attaches OAT analysis artifacts instead of committing them', async () => {
+    const { remote, clone } = await remoteAndClone();
+    const baseSha = git(clone, 'rev-parse', 'HEAD');
+    const analysis = '.oat/repo/analysis/docs-2026-12-18-1550.md';
+    const bundle = '.oat/repo/analysis/x.bundle/data.yaml';
+    const options = (files: ChangeSet['files'], analysisUrl?: string) => ({
+      outputs: outputs(
+        { changedFiles: files.map((entry) => entry.path) },
+        { version: 1 as const, baseSha, files },
+      ),
+      git: createGit(clone, { PATH: process.env.PATH }),
+      pullRequest: true,
+      branch: 'agent-ci/docs',
+      baseBranch: 'main',
+      author: ACTIONS_BOT,
+      // The policy no longer allows analysis paths: they never reach it.
+      pathPolicy: {
+        name: 'docs-update',
+        policy: PATH_POLICIES['docs-update'],
+      },
+      ...(analysisUrl === undefined ? {} : { analysisUrl }),
+    });
+
+    // Only analysis: nothing is pushed and no pull request is opened.
+    const onlyGh = fakeGitHub();
+    const only = await publishRun({
+      ...options([write(analysis, '# a\n'), write(bundle, 'k: v\n')]),
+      github: onlyGh.client,
+    });
+    expect(only.ok && only.value.pull).toEqual({
+      action: 'skipped',
+      reason: 'the run changed only OAT analysis artifacts',
+    });
+    expect(git(remote, 'branch', '--list', 'agent-ci/docs')).toBe('');
+    expect(onlyGh.pulls).toHaveLength(0);
+
+    const gh = fakeGitHub();
+    const url = 'https://github.com/o/f/actions/runs/1/artifacts/2';
+    const published = await publishRun({
+      ...options([write('docs/new.md', 'n\n'), write(analysis, '# a\n')], url),
+      github: gh.client,
+    });
+    expect(published.ok && published.value.pull.action).toBe('created');
+    expect(
+      git(remote, 'ls-tree', '-r', '--name-only', 'refs/heads/agent-ci/docs'),
+    ).not.toContain('.oat/');
+    const body = gh.pulls[0]?.body ?? '';
+    expect(body).toContain('- `docs/new.md`');
+    expect(body).not.toContain(analysis);
+    expect(body).toContain(`[view the analysis](${url})`);
+  });
+
   it('reports why the remote rejected the push, not only the summary line', async () => {
     const { remote, clone } = await remoteAndClone();
     const hook = path.join(remote, 'hooks', 'pre-receive');
@@ -1296,5 +1348,66 @@ describe('agent-ci publish', () => {
     expect(pullBody).toContain(
       'Pushes made with `GITHUB_TOKEN` do not trigger',
     );
+  });
+
+  it('extracts the analysis for upload and only links an https URL', async () => {
+    const dir = await realpath(
+      await mkdtemp(path.join(os.tmpdir(), 'agent-ci-analysis-')),
+    );
+    const out = path.join(dir, 'result');
+    await mkdir(out);
+    const analysis = '.oat/repo/analysis/docs-1.md';
+    await writeFile(
+      path.join(out, 'run-result.json'),
+      JSON.stringify({
+        ...VALID_RESULT,
+        status: 'changed',
+        outputContract: 'changes',
+        changedFiles: ['docs/a.md', analysis],
+        report: undefined,
+      }),
+    );
+    await writeFile(
+      path.join(out, 'changes.json'),
+      JSON.stringify({
+        version: 1,
+        baseSha: null,
+        files: [write('docs/a.md', 'a\n'), write(analysis, '# Analysis\n')],
+      }),
+    );
+    const githubOutput = path.join(dir, 'github-output');
+    await writeFile(githubOutput, '');
+    const context = {
+      cwd: dir,
+      env: { GITHUB_OUTPUT: githubOutput },
+      log: () => undefined,
+    };
+    const file = path.join(dir, 'upload', 'run-analysis.md');
+    const ran = await run(
+      ['analysis', '--result-dir', out, '--out', file, '--github-output'],
+      context,
+    );
+    expect(ran.envelope).toMatchObject({ ok: true, data: { present: true } });
+    expect(await readFile(file, 'utf8')).toBe('# Analysis\n');
+    expect(await readFile(githubOutput, 'utf8')).toBe('present=true\n');
+
+    // A Markdown-breaking URL never reaches the pull request body.
+    const refused = await run(
+      [
+        'publish',
+        '--result-dir',
+        out,
+        '--repo',
+        'o/r',
+        '--analysis-url',
+        'https://x/a)[b](https://evil',
+      ],
+      context,
+    );
+    expect(refused.envelope).toMatchObject({
+      ok: false,
+      code: 'E_INVALID_INPUT',
+      message: expect.stringContaining('--analysis-url'),
+    });
   });
 });
