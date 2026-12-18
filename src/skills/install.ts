@@ -1,4 +1,4 @@
-import { readdir } from 'node:fs/promises';
+import { chmod, mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { BASE_ENV_ALLOWLIST } from '@agent-ci/harness/env.js';
@@ -189,4 +189,41 @@ export async function installSkills(
     oatPacks: options.oatPacks,
     views,
   });
+}
+
+const SHELL_SAFE = /^[\w@%+=:,./-]+$/u;
+
+/**
+ * Write an `oat` launcher into `binDir` for the agent, running the same
+ * command that installed the packs (the pinned CLI via npx by default), so
+ * the installed OAT skills can run the `oat` commands they call. The caller
+ * puts `binDir` on PATH; it must be outside the workspace.
+ */
+export async function writeOatLauncher(
+  binDir: string,
+  workspace: string,
+  command: readonly string[] = OAT_CLI,
+): Promise<Result<string>> {
+  if (isWithin(path.resolve(workspace), path.resolve(binDir))) {
+    return failure(
+      'E_INVALID_INPUT',
+      'the OAT launcher directory must be outside the workspace',
+    );
+  }
+  const unsafe = command.find((part) => !SHELL_SAFE.test(part));
+  if (unsafe !== undefined) {
+    return failure(
+      'E_INVALID_INPUT',
+      `cannot write an OAT launcher for the command part ${JSON.stringify(unsafe)}`,
+    );
+  }
+  const launcher = path.join(binDir, 'oat');
+  await mkdir(binDir, { recursive: true });
+  await writeFile(
+    launcher,
+    `#!/bin/sh\nexec ${command.join(' ')} "$@"\n`,
+    'utf8',
+  );
+  await chmod(launcher, 0o755);
+  return success(launcher);
 }

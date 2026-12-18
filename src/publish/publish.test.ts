@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  chmod,
   mkdir,
   mkdtemp,
   readFile,
@@ -1001,6 +1002,39 @@ describe('publishRun', () => {
     expect(body).toContain('- `docs/new.md`');
     expect(body).not.toContain('CLAUDE.md');
     expect(body).toContain('- DOC-3: explicit_requires_interactive_approval');
+    // Not pushed with the job token: no "GITHUB_TOKEN starts no CI" note.
+    expect(body).not.toContain('GITHUB_TOKEN');
+  });
+
+  it('reports why the remote rejected the push, not only the summary line', async () => {
+    const { remote, clone } = await remoteAndClone();
+    const hook = path.join(remote, 'hooks', 'pre-receive');
+    await writeFile(
+      hook,
+      '#!/bin/sh\necho "error: branch is locked" >&2\nexit 1\n',
+    );
+    await chmod(hook, 0o755);
+    const published = await publishRun({
+      outputs: outputs(
+        { changedFiles: ['docs/new.md'] },
+        {
+          version: 1,
+          baseSha: git(clone, 'rev-parse', 'HEAD'),
+          files: [write('docs/new.md', 'n\n')],
+        },
+      ),
+      github: fakeGitHub().client,
+      git: createGit(clone, { PATH: process.env.PATH }),
+      pullRequest: true,
+      branch: 'agent-ci/docs',
+      baseBranch: 'main',
+      author: ACTIONS_BOT,
+    });
+    expect(published.ok ? 'ok' : published.code).toBe('E_PUBLISH');
+    const message = published.ok ? '' : published.message;
+    expect(message).toContain('remote: error: branch is locked');
+    expect(message).toContain('[remote rejected]');
+    expect(message).toContain('failed to push some refs');
   });
 
   it('never updates a marked comment written by someone else', async () => {
@@ -1192,6 +1226,9 @@ describe('agent-ci publish', () => {
       if (url.endsWith('/user')) return new Response('{}', { status: 403 });
       if (url.includes('/pulls?')) return Response.json([]);
       if (url.endsWith('/pulls')) {
+        pullBody = String(
+          (JSON.parse(String(init?.body)) as { body?: unknown }).body,
+        );
         return Response.json({ number: 9, html_url: 'https://gh/pull/9' });
       }
       if (url.includes('/comments?')) return Response.json([]);
@@ -1201,6 +1238,7 @@ describe('agent-ci publish', () => {
         user: { login: 'github-actions[bot]' },
       });
     }) as unknown as typeof fetch;
+    let pullBody = '';
     const githubOutput = path.join(base, 'github-output');
     await writeFile(githubOutput, '');
     const command = createPublishCommand({ fetch: fakeFetch });
@@ -1228,6 +1266,10 @@ describe('agent-ci publish', () => {
           PATH: process.env.PATH,
           GITHUB_TOKEN: token,
           GITHUB_OUTPUT: githubOutput,
+          // Publishing to the calling repository: the job token's push
+          // starts no CI, so the body says so.
+          GITHUB_ACTIONS: 'true',
+          GITHUB_REPOSITORY: 'O/R',
         },
         log: () => undefined,
       },
@@ -1248,5 +1290,8 @@ describe('agent-ci publish', () => {
       'pr_url=https://gh/pull/9\n',
     );
     expect(JSON.stringify(data)).not.toContain(token);
+    expect(pullBody).toContain(
+      'Pushes made with `GITHUB_TOKEN` do not trigger',
+    );
   });
 });

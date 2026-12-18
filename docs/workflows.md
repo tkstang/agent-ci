@@ -265,6 +265,15 @@ recommendations are in the run result's `errors`, and in the pull request
 under "Skipped or failed items" when the run opens one; apply them
 interactively.
 
+With OAT packs installed, the agent can run the same pinned `oat` CLI that
+installed them, through a launcher on its `PATH`, so the skills' own checks
+(`oat docs check`, nav sync, index generation) run. Tools from the target
+repository, such as its formatter, need its dependencies: set the target's
+`setupCommand`, for example `pnpm install --frozen-lockfile --ignore-scripts`.
+A pull request body says pushes start no CI only when the branch was pushed
+with the job's `GITHUB_TOKEN`, which happens when the target is the calling
+repository.
+
 `agent-ci preset list` prints each preset with its exact path policy rules.
 The two agent wrappers take `model`, `harness`, `route`,
 `target_repository`, `base` (in place of `target_ref` and `publish_base`),

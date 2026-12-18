@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import {
   mkdir,
   mkdtemp,
@@ -140,12 +141,46 @@ describe('installSkills', () => {
         '',
         '--oat-command',
         oat,
+        '--oat-bin',
+        path.join(base, 'bin'),
       ],
       { cwd: base, env: { PATH: process.env.PATH }, log: () => undefined },
     );
     expect(cli.envelope).toMatchObject({
       ok: true,
-      data: { oatPacks: ['core', 'docs'] },
+      data: {
+        oatPacks: ['core', 'docs'],
+        oatLauncher: path.join(base, 'bin', 'oat'),
+      },
+    });
+    // The agent's `oat` runs the same OAT command that installed the packs.
+    const home = path.join(base, 'launcher-home');
+    await mkdir(home);
+    execFileSync(path.join(base, 'bin', 'oat'), ['init'], {
+      env: { PATH: process.env.PATH, HOME: home },
+    });
+    expect(existsSync(path.join(home, '.agents', 'skills'))).toBe(true);
+
+    const inside = await run(
+      [
+        'skills',
+        'install',
+        '--home-root',
+        root,
+        '--workspace',
+        ws,
+        '--oat-pack',
+        'core',
+        '--oat-command',
+        oat,
+        '--oat-bin',
+        path.join(ws, 'bin'),
+      ],
+      { cwd: base, env: { PATH: process.env.PATH }, log: () => undefined },
+    );
+    expect(inside.envelope).toMatchObject({
+      ok: false,
+      code: 'E_INVALID_INPUT',
     });
   });
 

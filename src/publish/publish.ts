@@ -190,6 +190,8 @@ export interface PublishOptions {
   readonly commentOn?: number;
   readonly commentKey?: string;
   readonly runUrl?: string;
+  /** The push uses the job's `GITHUB_TOKEN` (see RenderContext.jobToken). */
+  readonly jobToken?: boolean;
   readonly author: CommitIdentity;
   /** GITHUB_TOKEN cannot push `.github/workflows/*`; refuse those by default. */
   readonly allowWorkflowChanges?: boolean;
@@ -401,7 +403,11 @@ export async function publishRun(
       if (!branch.ok) return branch;
       const body = renderPullBody(
         result,
-        { key: options.branch, runUrl: options.runUrl },
+        {
+          key: options.branch,
+          runUrl: options.runUrl,
+          jobToken: options.jobToken,
+        },
         changeSet.files.map((entry) => entry.path),
       );
       const upserted =

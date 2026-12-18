@@ -408,6 +408,10 @@ These risks are accepted, with the conditions that would change that.
   `--ignore-scripts`; the Cursor tarball is sha256-pinned. Read-only
   guarantees were probed against the pinned versions and must be re-probed
   when a pin changes.
+- **OAT CLI.** Skill installs run the pinned `@open-agent-toolkit/cli` through
+  `npx`, and with OAT packs the agent step gets an `oat` launcher for the same
+  pinned version. It runs as npm code inside the agent step, which an edit
+  agent could already run; it adds no credential.
 - **Not exercised live yet:** review child-workflow artifact ID and digest
   propagation after a failed child job, a model-backed Actions run of `pr-review.yml`
   (a model-backed `fan-out.yml` docs-update run has passed), the
