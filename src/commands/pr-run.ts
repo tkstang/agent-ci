@@ -165,12 +165,20 @@ export const prRunCommand: CommandSpec = {
           : path.resolve(context.cwd, flags.models ?? ''),
       );
       if (!models.ok) throw CliError.fromFailure(models);
-      // Unset: agent-ci's own default model (models.yaml defaults.model).
-      const model = optional(flags.model) ?? models.value.defaults?.model;
+      // Unset: a pinned route's own model, else agent-ci's default model
+      // (models.yaml defaults.model).
+      const pinned = optional(flags.route);
+      const model =
+        optional(flags.model) ??
+        (pinned === undefined
+          ? models.value.defaults?.model
+          : models.value.routes.find((entry) => entry.id === pinned)?.model);
       if (model === undefined) {
         throw new CliError(
           'E_INVALID_INPUT',
-          '--model is required: the models file sets no defaults.model',
+          pinned === undefined
+            ? '--model is required: the models file sets no defaults.model'
+            : `no route ${pinned} in the models file`,
         );
       }
       const profiles = parsePrRunModelProfiles(flags['model-profiles']);

@@ -31,8 +31,7 @@ jobs:
   docs-update:
     uses: tkstang/agent-ci/.github/workflows/docs-update.yml@v0.3.3
     with:
-      # Empty uses agent-ci's default model (models.yaml defaults.model,
-      # deepseek-v4.1-flash); set model: to override it for this repository.
+      model: deepseek-v4.1-flash
       base: ${{ inputs.base || '' }}
       # Trusted dependency setup from this repository's own scripts; it runs in a
       # separate job without secrets.

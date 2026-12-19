@@ -402,6 +402,26 @@ routes:
     );
   });
 
+  it('takes the model of a pinned route instead of the default', async () => {
+    const f = await gateFixture('/agent-ci use $fix-ci');
+    const result = await run(
+      [
+        'pr-run',
+        'gate',
+        '--route',
+        'fake-edit',
+        '--out',
+        f.request,
+        '--github-output',
+      ],
+      f.context,
+    );
+    expect(result.envelope).toMatchObject({
+      ok: true,
+      data: { status: 'ready', model: 'fake-edit', routeId: 'fake-edit' },
+    });
+  });
+
   it('ignores unrelated events without attempting route resolution', async () => {
     const f = await gateFixture('/agent-ci-review');
     const result = await run(

@@ -35,8 +35,8 @@ on:
         description: What the agent should do.
         required: true
       model:
-        description: Qualified model (see agent-ci models). Empty = agent-ci's default.
-        default: ''
+        description: Qualified model (see agent-ci models).
+        default: deepseek-v4.1-flash
 
 permissions:
   contents: read
