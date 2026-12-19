@@ -5,8 +5,9 @@
 #    helpers at that same commit (job.workflow_sha), so there is no second pin.
 #    agent-ci is public; the helper checkout uses the job's GITHUB_TOKEN.
 # 2. Add the ONE model credential the chosen route names (see `agent-ci models`
-#    in agent-ci), for example CLAUDE_CODE_OAUTH_TOKEN for claude-haiku-5-5 or#    OPENCODE_API_KEY for grok-4.7. Only the agent step ever receives it.
-#    The template passes only CLAUDE_CODE_OAUTH_TOKEN: add a matching
+#    in agent-ci), for example OPENCODE_API_KEY for deepseek-v4.1-flash or
+#    CLAUDE_CODE_OAUTH_TOKEN for claude-haiku-5-5. Only the agent step ever
+#    receives it. The template passes only OPENCODE_API_KEY: add a matching
 #    `secrets:` line for any other model you dispatch.
 # 3. Allow GitHub Actions to create pull requests (Settings > Actions >
 #    General > Workflow permissions) if publish_pr is true.
@@ -35,7 +36,7 @@ on:
         required: true
       model:
         description: Qualified model (see agent-ci models).
-        default: claude-haiku-5-5
+        default: deepseek-v4.1-flash
 
 permissions:
   contents: read
@@ -54,6 +55,6 @@ jobs:
       use_case: agent-ci-run
       publish_pr: true
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-      # For another model's route, for example grok-4.7:
-      # OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+      # For another model's route, for example claude-haiku-5-5:
+      # CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

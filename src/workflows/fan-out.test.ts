@@ -389,7 +389,7 @@ describe('fleet and consumer templates', () => {
       [
         'consumer-workflows/agent-ci-docs-update.yml',
         'docs-update.yml',
-        ['CLAUDE_CODE_OAUTH_TOKEN'],
+        ['OPENCODE_API_KEY'],
       ],
       ['consumer-workflows/agent-ci-tools-update.yml', 'tools-update.yml', []],
     ];
@@ -463,7 +463,7 @@ describe('fleet and consumer templates', () => {
     expect(job?.with).not.toHaveProperty('runs_on');
     expect(job?.secrets).toEqual({
       AGENT_CI_TARGET_TOKEN: '${{ secrets.AGENT_CI_TARGET_TOKEN }}',
-      CLAUDE_CODE_OAUTH_TOKEN: '${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}',
+      OPENCODE_API_KEY: '${{ secrets.OPENCODE_API_KEY }}',
     });
   });
 
