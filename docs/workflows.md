@@ -55,8 +55,8 @@ public, so the helper checkout uses the job's `GITHUB_TOKEN` without a
 separate source token.
 
 > [!NOTE]
-> No release tag exists yet. The consumer templates pin `@main` with a
-> comment; replace it with a released version or reviewed agent-ci commit SHA when you copy one.
+> The consumer templates pin the latest agent-ci release. Replace the ref
+> with a reviewed agent-ci release or commit SHA when you copy a template.
 
 ## run-agent.yml
 

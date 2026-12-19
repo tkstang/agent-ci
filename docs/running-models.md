@@ -1,6 +1,6 @@
 ---
 title: Choosing how models run
-description: The ways a workflow can reach a model (subscription token, your machine's proxy pool, your pool's https endpoint, a paid API key), what each one needs and which fleet template uses it.
+description: How a workflow reaches a model through a subscription token, proxy pool, https endpoint or paid API key, and which fleet template to use.
 ---
 
 # Choosing how models run
