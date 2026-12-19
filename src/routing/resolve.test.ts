@@ -49,6 +49,24 @@ describe('checked-in models.yaml', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it('defaults to deepseek-v4.1-flash through its key route on a hosted runner', async () => {
+    const loaded = await loadModelsFile(DEFAULT_MODELS_PATH);
+    if (!loaded.ok) throw new Error(loaded.message);
+    const resolved = resolveRoute(
+      loaded.value,
+      request({
+        // As the workflows resolve: credentials are checked by the agent job.
+        requireCredentials: false,
+        env: { CI: 'true', GITHUB_ACTIONS: 'true' },
+      }),
+    );
+    expect(resolved.ok && resolved.value.route).toMatchObject({
+      id: 'deepseek-v4.1-flash-opencode',
+      model: 'deepseek-v4.1-flash',
+      credentials: ['OPENCODE_API_KEY'],
+    });
+  });
+
   it.each([
     ['gpt-6.1-sol-high', 'gpt-6.1-sol', 'codex', 'high'],
     ['gpt-6.1-sol-low', 'gpt-6.1-sol', 'codex', 'low'],
@@ -815,5 +833,40 @@ describe('proxy origin override (AGENT_CI_PROXY_BASE_URL)', () => {
     );
     const claudeAllowed = resolve('claude-pool', true, 'self-hosted');
     expect(claudeAllowed.ok && claudeAllowed.value.route.baseUrl).toBe(ORIGIN);
+  });
+});
+
+describe('defaults.model', () => {
+  const fake = {
+    id: 'fake-echo',
+    model: 'fake-echo',
+    harness: 'fake',
+    family: 'fake',
+    providerModel: 'echo',
+    billing: 'none',
+    account: 'personal',
+    structuredOutput: 'prompt',
+    qualified: null,
+  };
+  const parse = (model: string) =>
+    parseModelsFile(
+      JSON.stringify({ version: 1, defaults: { model }, routes: [fake] }),
+    );
+
+  it('is used only when neither a model nor a route is named', () => {
+    const parsed = parse('fake-echo');
+    if (!parsed.ok) throw new Error(parsed.message);
+    const resolved = resolveRoute(parsed.value, request());
+    expect(resolved.ok && resolved.value.route.id).toBe('fake-echo');
+    expect(
+      resolveRoute(parsed.value, request({ model: 'other' })),
+    ).toMatchObject({ ok: false, code: 'E_ROUTE_NOT_FOUND' });
+  });
+
+  it('must name a model with a route', () => {
+    expect(parse('missing')).toMatchObject({
+      ok: false,
+      code: 'E_ROUTE_CONFIG',
+    });
   });
 });

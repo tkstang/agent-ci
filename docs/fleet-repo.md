@@ -23,7 +23,7 @@ secrets in [Configuration and credentials](configuration.md).
 ## 1. Let your repositories use agent-ci
 
 agent-ci is public. Pin its reusable workflows to a released version tag
-such as `v0.3.3`, or a reviewed full commit SHA in the `uses:` reference. The helpers are checked out at that same commit with the
+such as `v0.3.4`, or a reviewed full commit SHA in the `uses:` reference. The helpers are checked out at that same commit with the
 job's `GITHUB_TOKEN`; no separate source token or agent-ci Actions access
 setting is needed.
 
@@ -46,7 +46,7 @@ setting is needed.
    allowedOwners: [<you>]
    defaults:
      base: main
-     model: claude-haiku-5-5
+     model: deepseek-v4.1-flash
    targets:
      - id: web-app
        repository: <you>/web-app
@@ -66,7 +66,7 @@ setting is needed.
    manual run of each preset succeeds (its comments show how); keep the
    private template manual until runner admission and scheduled-event
    policy are reviewed, and replace its label placeholder with the complete
-   admitted label array. Both templates pin `v0.3.3`;
+   admitted label array. Both templates pin `v0.3.4`;
    review later releases before updating them. For the pool
    template, set each agent target's model to an admitted pool alias (for
    example `gpt-6.1-sol-high`) instead of the personal example above. It
@@ -81,9 +81,9 @@ setting is needed.
    - `AGENT_CI_TARGET_READ_TOKEN`, private fleet only: Contents read-only on
      every private target. The public template does not pass it;
    - the model secret of every route your targets use, for example
-     `CLAUDE_CODE_OAUTH_TOKEN` for `claude-haiku-5-5` and `OPENCODE_API_KEY`
-     for `grok-4.7`. The public template passes only
-     `CLAUDE_CODE_OAUTH_TOKEN`; add each required credential explicitly
+     `OPENCODE_API_KEY` for `deepseek-v4.1-flash` and
+     `CLAUDE_CODE_OAUTH_TOKEN` for `claude-haiku-5-5`. The public template
+     passes only `OPENCODE_API_KEY`; add each required credential explicitly
      (validation does not check presence). The private pool template maps
      `AGENT_CI_PROXY_API_KEY` for Codex and the same existing key into
      `ANTHROPIC_AUTH_TOKEN` for Claude Code. `tools-update` needs none;
@@ -172,7 +172,7 @@ comment happens there. For each repository that wants reviews:
 
 1. Copy `consumer-workflows/agent-ci-pr-review.yml` to
    `.github/workflows/agent-ci-pr-review.yml`. Its `uses:` ref pins
-   `v0.3.3`; review later releases before updating it.
+   `v0.3.4`; review later releases before updating it.
 2. Store the reviewer model secrets the caller passes (the template passes
    `CLAUDE_CODE_OAUTH_TOKEN` and `OPENCODE_API_KEY`, plus the optional pool-route
    `AGENT_CI_PROXY_BASE_URL`; remove the ones you do not use).

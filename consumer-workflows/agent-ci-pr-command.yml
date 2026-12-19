@@ -26,24 +26,24 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: tkstang/agent-ci/.github/workflows/pr-agent.yml@14527476012e7178a515cb2dba3ff3f5d6726adc
+    uses: tkstang/agent-ci/.github/workflows/pr-agent.yml@v0.3.4
     with:
       comment_id: ${{ inputs.comment_id || '' }}
       # For isolated self-hosted jobs, configure both runner selections:
       # runs_on: '["self-hosted","linux","ARM64","your-private-runner-label"]'
       # verify_runs_on: '["self-hosted","linux","ARM64","your-private-runner-label"]'
-      model: claude-haiku-5-5
-      allowed_models: claude-haiku-5-5
-      # Optional aliases are configured here; comments select only these mappings.
-      model_profiles: |
-        balance:
-          model: claude-haiku-5-5
-          harness: claude
+      # The model is agent-ci's default (models.yaml defaults.model,
+      # deepseek-v4.1-flash) unless you set model: here. allowed_models
+      # defaults to the default and profile models.
+      # Optional aliases; comments select only these mappings, for example:
+      # model_profiles: |
+      #   intelligence:
+      #     model: grok-4.7
       # Set the directory containing <skill-name>/SKILL.md in the PR checkout.
       # skills_source: .github/agent-ci/skills
       setup_command: pnpm install --frozen-lockfile
       check_command: pnpm install --frozen-lockfile && pnpm run typecheck && pnpm run lint && pnpm test
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
       # Optional App token makes the pushed fix trigger normal CI:
       # AGENT_CI_PUBLISH_TOKEN: ${{ secrets.AGENT_CI_PUBLISH_TOKEN }}

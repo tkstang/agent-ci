@@ -637,7 +637,7 @@ describe('consumer template', () => {
     );
     // Helpers follow the uses: pin; no second pin to drift.
     expect(job.with?.agent_ci_ref).toBeUndefined();
-    expect(Object.keys(job.secrets ?? {})).toEqual(['CLAUDE_CODE_OAUTH_TOKEN']);
+    expect(Object.keys(job.secrets ?? {})).toEqual(['OPENCODE_API_KEY']);
     expect(job.secrets).not.toBe('inherit');
   });
 });

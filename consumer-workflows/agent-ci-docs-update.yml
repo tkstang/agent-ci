@@ -3,8 +3,8 @@
 # (run oat-docs-analyze, then oat-docs-apply); do not copy it here. For the
 # agent instructions update, call instructions-update.yml the same way.
 #
-# Secrets: the credential your model's route names (here
-# CLAUDE_CODE_OAUTH_TOKEN). agent-ci is public; no source token is needed.
+# Secrets: the credential your model's route names (here OPENCODE_API_KEY,
+# an OpenCode Go key, for deepseek-v4.1-flash). agent-ci is public; no source token is needed.
 # The agent gets only that credential; publishing uses GITHUB_TOKEN in a
 # separate job, so the resulting pull request's
 # pull_request runs wait for approval by a user with write access, and its
@@ -29,12 +29,13 @@ permissions:
 
 jobs:
   docs-update:
-    uses: tkstang/agent-ci/.github/workflows/docs-update.yml@v0.3.3
+    uses: tkstang/agent-ci/.github/workflows/docs-update.yml@v0.3.4
     with:
-      model: claude-haiku-5-5
+      # Empty uses agent-ci's default model (models.yaml defaults.model,
+      # deepseek-v4.1-flash); set model: to override it for this repository.
       base: ${{ inputs.base || '' }}
       # Trusted dependency setup from this repository's own scripts; it runs in a
       # separate job without secrets.
       setup_command: ''
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}

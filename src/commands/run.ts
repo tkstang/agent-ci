@@ -24,7 +24,8 @@ Writes <out>/run-result.json (validated RunResult), <out>/run-log.jsonl and
 and only the route's named credential in its environment.
 
 Model selection:
-  --model <key>              Qualified model from models.yaml.
+  --model <key>              Qualified model from models.yaml (default: its
+                             defaults.model).
   --harness <id>             Pin a harness: claude | codex | opencode | cursor | fake.
   --route <id>               Pick an exact route (the only way to use a paid
                              route or skip the fallback rules).
@@ -123,11 +124,6 @@ export function createRunCommand(deps: RunDeps = {}): CommandSpec {
         harness: optional(parsed.harness),
         route: optional(parsed.route),
       };
-      if (flags.model === undefined && flags.route === undefined) {
-        throw new CliError('E_INVALID_INPUT', 'pass --model or --route', {
-          hint: 'Run agent-ci models to list qualified models.',
-        });
-      }
       const cwd = path.resolve(context.cwd, flags.cwd ?? '.');
       const prompt = await promptFrom(flags, context);
       const resolvePath = (value: string | undefined) =>
