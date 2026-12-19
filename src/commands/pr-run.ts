@@ -48,10 +48,12 @@ Tasks and review context travel in a digest-bound request artifact, never
 shell source or job outputs. Skills use the selected harness's native syntax.
 
 gate: --out <dir> [--comment-id <id>] [--allowed-pr-authors <lines>]
-      --model <key> --allowed-models <lines> [--model-profiles <yaml>]
+      [--model <key>] [--allowed-models <lines>] [--model-profiles <yaml>]
       [--harness <id>] [--route <id>] [--models <path>]
       [--allow-pool-value <bool>] [--github-output]
       Comments may select a configured --model-profile, not an exact model.
+      --model defaults to the models file's defaults.model; --allowed-models
+      defaults to the configured default and profile models.
 execute: --request-dir <dir> --request-digest <hex> --cwd <checkout>
          --out <dir> --route <id> --home-root <dir> [--credential-from-env]
          [--timeout-minutes <n>] [--max-attempts <n>] [--allow-pool-value <bool>]
@@ -130,10 +132,6 @@ export const prRunCommand: CommandSpec = {
     const resolve = (value: string | undefined, flag: string) =>
       path.resolve(context.cwd, required(value, flag));
     if (stage === 'gate') {
-      const model = required(flags.model, '--model');
-      const allowed = required(flags['allowed-models'], '--allowed-models')
-        .split(/[\s,]+/u)
-        .filter(Boolean);
       const eventFile = required(
         context.env.GITHUB_EVENT_PATH,
         'GITHUB_EVENT_PATH',
@@ -161,8 +159,33 @@ export const prRunCommand: CommandSpec = {
           await appendGithubOutput(context.env, { status: 'ignored' });
         return result.value;
       }
+      const models = await loadModelsFile(
+        optional(flags.models) === undefined
+          ? DEFAULT_MODELS_PATH
+          : path.resolve(context.cwd, flags.models ?? ''),
+      );
+      if (!models.ok) throw CliError.fromFailure(models);
+      // Unset: agent-ci's own default model (models.yaml defaults.model).
+      const model = optional(flags.model) ?? models.value.defaults?.model;
+      if (model === undefined) {
+        throw new CliError(
+          'E_INVALID_INPUT',
+          '--model is required: the models file sets no defaults.model',
+        );
+      }
       const profiles = parsePrRunModelProfiles(flags['model-profiles']);
       if (!profiles.ok) throw CliError.fromFailure(profiles);
+      // Unset: exactly the models the caller configured (default and profiles).
+      const listed = (flags['allowed-models'] ?? '')
+        .split(/[\s,]+/u)
+        .filter(Boolean);
+      const allowed =
+        listed.length > 0
+          ? listed
+          : [
+              model,
+              ...Object.values(profiles.value).map((entry) => entry.model),
+            ];
       const selection = selectPrRunModel({
         defaultModel: {
           model,
@@ -174,12 +197,6 @@ export const prRunCommand: CommandSpec = {
         allowedModels: allowed,
       });
       if (!selection.ok) throw CliError.fromFailure(selection);
-      const models = await loadModelsFile(
-        optional(flags.models) === undefined
-          ? DEFAULT_MODELS_PATH
-          : path.resolve(context.cwd, flags.models ?? ''),
-      );
-      if (!models.ok) throw CliError.fromFailure(models);
       const resolved = resolveRoute(models.value, {
         model: selection.value.model,
         harness: selection.value.harness,

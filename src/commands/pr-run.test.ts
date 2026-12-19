@@ -383,6 +383,25 @@ routes:
     },
   );
 
+  it("defaults the model and allowlist to agent-ci's default model", async () => {
+    const f = await gateFixture('/agent-ci use $fix-ci');
+    const result = await run(
+      ['pr-run', 'gate', '--out', f.request, '--github-output'],
+      f.context,
+    );
+    expect(result.envelope).toMatchObject({
+      ok: true,
+      data: {
+        status: 'ready',
+        model: 'deepseek-v4.1-flash',
+        routeId: 'deepseek-v4.1-flash-opencode',
+      },
+    });
+    expect(await readFile(f.output, 'utf8')).toContain(
+      'credential=OPENCODE_API_KEY\n',
+    );
+  });
+
   it('ignores unrelated events without attempting route resolution', async () => {
     const f = await gateFixture('/agent-ci-review');
     const result = await run(

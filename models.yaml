@@ -26,6 +26,12 @@
 # `qualified` is the date of the last live check of that exact route
 # (references: .oat project research harness-probes-2026-10-25), or null.
 version: 1
+# The model a run uses when its caller names neither a model nor a route
+# (workflow inputs left empty, CLI flags omitted). Change it here; each
+# repository overrides it with its own model input. A caller must still pass
+# this model's credential secret (deepseek-v4.1-flash: OPENCODE_API_KEY).
+defaults:
+  model: deepseek-v4.1-flash
 routes:
   # --- Claude Code -----------------------------------------------------------
   - id: claude-haiku-4-5-pool

@@ -45,6 +45,13 @@ export function parseModelsFile(text: string): Result<ModelsFile> {
     const checked = checkRoutePolicy(route);
     if (!checked.ok) return checked;
   }
+  const fallback = parsed.data.defaults?.model;
+  if (
+    fallback !== undefined &&
+    !parsed.data.routes.some((route) => route.model === fallback)
+  ) {
+    return failure('E_ROUTE_CONFIG', `defaults.model ${fallback} has no route`);
+  }
   return success(parsed.data);
 }
 
@@ -138,14 +145,19 @@ function selectRoute(
   if (request.routeId !== undefined) {
     return resolveById(file, request, request.routeId);
   }
-  if (request.model === undefined) {
-    return failure('E_INVALID_INPUT', 'a model or a route id is required');
+  // Neither a model nor a route: the models file's default model.
+  const model = request.model ?? file.defaults?.model;
+  if (model === undefined) {
+    return failure(
+      'E_INVALID_INPUT',
+      'a model or a route id is required (the models file sets no defaults.model)',
+    );
   }
-  const forModel = file.routes.filter((route) => route.model === request.model);
+  const forModel = file.routes.filter((route) => route.model === model);
   if (forModel.length === 0) {
     return failure(
       'E_ROUTE_NOT_FOUND',
-      `no qualified route for model ${request.model}`,
+      `no qualified route for model ${model}`,
       'Run agent-ci models to list qualified models.',
     );
   }
@@ -158,8 +170,8 @@ function selectRoute(
     return failure(
       claude ? 'E_POLICY_HARNESS' : 'E_ROUTE_NOT_FOUND',
       claude
-        ? `Claude model ${request.model} runs only in the claude harness`
-        : `model ${request.model} has no route on harness ${request.harness}`,
+        ? `Claude model ${model} runs only in the claude harness`
+        : `model ${model} has no route on harness ${request.harness}`,
     );
   }
 

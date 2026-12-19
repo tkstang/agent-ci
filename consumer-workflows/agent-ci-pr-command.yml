@@ -32,13 +32,13 @@ jobs:
       # For isolated self-hosted jobs, configure both runner selections:
       # runs_on: '["self-hosted","linux","ARM64","your-private-runner-label"]'
       # verify_runs_on: '["self-hosted","linux","ARM64","your-private-runner-label"]'
-      model: deepseek-v4.1-flash
-      allowed_models: deepseek-v4.1-flash
-      # Optional aliases are configured here; comments select only these mappings.
-      model_profiles: |
-        balance:
-          model: deepseek-v4.1-flash
-          harness: opencode
+      # The model is agent-ci's default (models.yaml defaults.model,
+      # deepseek-v4.1-flash) unless you set model: here. allowed_models
+      # defaults to the default and profile models.
+      # Optional aliases; comments select only these mappings, for example:
+      # model_profiles: |
+      #   intelligence:
+      #     model: grok-4.7
       # Set the directory containing <skill-name>/SKILL.md in the PR checkout.
       # skills_source: .github/agent-ci/skills
       setup_command: pnpm install --frozen-lockfile

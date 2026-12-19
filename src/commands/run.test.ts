@@ -246,7 +246,6 @@ describe('agent-ci run', () => {
   it('rejects bad flags with E_INVALID_INPUT', async () => {
     const { context } = await workspace();
     for (const argv of [
-      ['run', '--prompt', 'x'],
       ['run', '--model', 'fake-echo'],
       ['run', '--model', 'fake-echo', '--prompt', 'x', '--prompt-file', 'y'],
       ['run', '--model', 'fake-echo', '--prompt', 'x', '--mode', 'yolo'],

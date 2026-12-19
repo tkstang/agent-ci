@@ -10,9 +10,9 @@ on:
         type: string
         default: ''
       model:
-        description: Required default model key when no profile is requested.
+        description: Model key when no profile is requested. Empty = agent-ci's default (models.yaml defaults.model).
         type: string
-        required: true
+        default: ''
       model_profiles:
         description: Optional YAML mapping of cost, balance and intelligence to model, harness and route selections.
         type: string
@@ -24,9 +24,9 @@ on:
         type: string
         default: ''
       allowed_models:
-        description: Allowed model keys, separated by whitespace or commas.
+        description: Allowed model keys, separated by whitespace or commas. Empty = the default and profile models.
         type: string
-        required: true
+        default: ''
       allowed_pr_authors:
         description: Bot PR authors allowed in addition to current repository writers.
         type: string

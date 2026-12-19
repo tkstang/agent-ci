@@ -39,7 +39,8 @@ route's credential to be present: a workflow resolves the route first, then
 passes only that credential to the agent step.
 
 Flags:
-  --model <key> | --route <id>   What to resolve (one required).
+  --model <key> | --route <id>   What to resolve (default: the models
+                                 file's defaults.model).
   --harness <id>                 Pin a harness.
   --purpose adjudicator          Require an eligible tool-free adjudicator and
                                  report its transport (no endpoint).
@@ -84,9 +85,6 @@ export const routeCommand: CommandSpec = {
       route: optional(parsed.route),
       harness: optional(parsed.harness),
     };
-    if (flags.model === undefined && flags.route === undefined) {
-      throw new CliError('E_INVALID_INPUT', 'pass --model or --route');
-    }
     const modelsPath =
       flags.models === undefined
         ? DEFAULT_MODELS_PATH
