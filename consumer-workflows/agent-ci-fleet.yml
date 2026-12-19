@@ -22,8 +22,8 @@
 #   reference it; no job that runs repository code or the agent does. Targets
 #   in this repository use GITHUB_TOKEN instead.
 # - The model credential of every route your targets use, one `secrets:` line
-#   each. CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) serves the
-#   claude-haiku-5-5 default through its personal route. targets validate
+#   each. OPENCODE_API_KEY (an OpenCode Go key) serves the
+#   deepseek-v4.1-flash default. targets validate
 #   does not check credentials; a target whose credential is missing fails at
 #   run time. tools-update needs none.
 #
@@ -85,9 +85,10 @@ jobs:
       # allow_pool: true
     secrets:
       AGENT_CI_TARGET_TOKEN: ${{ secrets.AGENT_CI_TARGET_TOKEN }}
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-      # Add the credential of every other route your targets use, for example:
-      # OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+      # Add the credential of every other route your targets use, for example
+      # claude-haiku-5-5:
+      # CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       # Pool routes (with allow_pool above): the pool key for Codex, the same
       # key for Claude Code, and the pool's https origin (https://host[:port]).
       # AGENT_CI_PROXY_API_KEY: ${{ secrets.AGENT_CI_PROXY_API_KEY }}

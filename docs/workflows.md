@@ -200,7 +200,7 @@ version: 1
 allowedOwners: [my-org]
 defaults:
   base: main
-  model: claude-haiku-5-5
+  model: deepseek-v4.1-flash
 targets:
   - id: web-app
     repository: my-org/web-app

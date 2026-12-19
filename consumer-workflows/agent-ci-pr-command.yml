@@ -32,18 +32,18 @@ jobs:
       # For isolated self-hosted jobs, configure both runner selections:
       # runs_on: '["self-hosted","linux","ARM64","your-private-runner-label"]'
       # verify_runs_on: '["self-hosted","linux","ARM64","your-private-runner-label"]'
-      model: claude-haiku-5-5
-      allowed_models: claude-haiku-5-5
+      model: deepseek-v4.1-flash
+      allowed_models: deepseek-v4.1-flash
       # Optional aliases are configured here; comments select only these mappings.
       model_profiles: |
         balance:
-          model: claude-haiku-5-5
-          harness: claude
+          model: deepseek-v4.1-flash
+          harness: opencode
       # Set the directory containing <skill-name>/SKILL.md in the PR checkout.
       # skills_source: .github/agent-ci/skills
       setup_command: pnpm install --frozen-lockfile
       check_command: pnpm install --frozen-lockfile && pnpm run typecheck && pnpm run lint && pnpm test
     secrets:
-      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
       # Optional App token makes the pushed fix trigger normal CI:
       # AGENT_CI_PUBLISH_TOKEN: ${{ secrets.AGENT_CI_PUBLISH_TOKEN }}

@@ -46,7 +46,7 @@ setting is needed.
    allowedOwners: [<you>]
    defaults:
      base: main
-     model: claude-haiku-5-5
+     model: deepseek-v4.1-flash
    targets:
      - id: web-app
        repository: <you>/web-app
@@ -81,9 +81,9 @@ setting is needed.
    - `AGENT_CI_TARGET_READ_TOKEN`, private fleet only: Contents read-only on
      every private target. The public template does not pass it;
    - the model secret of every route your targets use, for example
-     `CLAUDE_CODE_OAUTH_TOKEN` for `claude-haiku-5-5` and `OPENCODE_API_KEY`
-     for `grok-4.7`. The public template passes only
-     `CLAUDE_CODE_OAUTH_TOKEN`; add each required credential explicitly
+     `OPENCODE_API_KEY` for `deepseek-v4.1-flash` and
+     `CLAUDE_CODE_OAUTH_TOKEN` for `claude-haiku-5-5`. The public template
+     passes only `OPENCODE_API_KEY`; add each required credential explicitly
      (validation does not check presence). The private pool template maps
      `AGENT_CI_PROXY_API_KEY` for Codex and the same existing key into
      `ANTHROPIC_AUTH_TOKEN` for Claude Code. `tools-update` needs none;
