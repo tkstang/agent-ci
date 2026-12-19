@@ -395,25 +395,12 @@ describe('run-agent.yml', () => {
     expect(publish.run).toContain('--path-policy "$PATH_POLICY"');
     expect(publish.run).toContain('--adopt "$ADOPT"');
 
-    // The OAT analysis is attached to the run (one unzipped file named
-    // after the run artifact) and linked, never committed.
-    const extract = step(jobs.publish ?? {}, 'Extract the OAT analysis');
-    expect(extract.run).toContain(
-      '--out "$RUNNER_TEMP/agent-ci-analysis/$NAME-analysis.md"',
-    );
-    expect(extract.run).toContain('--result-digest "$RESULT_DIGEST"');
-    const upload = step(jobs.publish ?? {}, 'Attach the OAT analysis');
-    expect(upload.with).toMatchObject({
-      // overwrite deletes by name: it must equal the uploaded file's name.
-      name: '${{ inputs.artifact_name }}-analysis.md',
-      overwrite: true,
-      path: '${{ runner.temp }}/agent-ci-analysis/${{ inputs.artifact_name }}-analysis.md',
-      archive: false,
-    });
-    expect(publish.env?.ANALYSIS_URL).toBe(
-      '${{ steps.analysis-upload.outputs.artifact-url }}',
-    );
-    expect(publish.run).toContain('--analysis-url "$ANALYSIS_URL"');
+    // The analysis is attached by publish itself, not a run artifact.
+    expect(
+      (jobs.publish?.steps ?? []).some((entry) =>
+        String(entry.run ?? '').includes('agent-ci analysis'),
+      ),
+    ).toBe(false);
   });
 
   it('keeps the home root and outputs outside the workspace and trusts the checkout for git', async () => {

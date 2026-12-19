@@ -76,6 +76,7 @@ export function buildRunInstructions(
     'Structured output:',
     'Return exactly one JSON object matching the agent-ci RunResult contract as your final answer, with no other text.',
     'Include every RunResult envelope field: ok (boolean), status ("changed"|"no-op"|"failed"), useCase, targetRepo and summary (non-empty strings), artifacts ([{label, path, kind?: "file"|"directory"}]), materializedArtifacts ([]), changedFiles (string[]) and errors (string[]).',
+    'summary is GitHub Markdown shown at the top of the pull request or comment: one plain sentence saying what changed, then a bulleted list with one change per item. Wrap file paths, commands, identifiers and recommendation IDs in backticks. No headings; the publisher adds them.',
     `outputContract: ${options.outputContract}`,
   ];
   if (options.outputContract === 'report') {

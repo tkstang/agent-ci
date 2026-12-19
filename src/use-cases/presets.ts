@@ -64,7 +64,7 @@ const AGENT_BOUNDARY = [
 ];
 
 const ANALYSIS_NOTE =
-  '- Write the analysis artifact under .oat/repo/analysis/ as the skill says. The publisher never commits it; it attaches it to the run and links it from the pull request, so do not count it as a documentation change.';
+  '- Write the analysis artifact under .oat/repo/analysis/ as the skill says. The publisher never commits it; it attaches it to the pull request as a rendered artifact, so do not count it as a documentation change.';
 
 const TRACKING = [
   'Tracking:',
