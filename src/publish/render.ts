@@ -43,21 +43,26 @@ export interface RenderContext {
    */
   readonly jobToken?: boolean | undefined;
   /**
-   * The run wrote OAT analysis artifacts, which are not committed; `url` is
-   * the run artifact they were attached to, when the workflow uploaded one.
+   * The run wrote OAT analysis artifacts, which are not committed. They are
+   * attached to the pull request: `url` is the artifact once attached;
+   * `failed` when attaching it failed.
    */
-  readonly analysis?: { readonly url?: string | undefined } | undefined;
+  readonly analysis?:
+    | { readonly url?: string | undefined; readonly failed?: boolean }
+    | undefined;
 }
 
 function analysisSection(context: RenderContext): string[] {
   if (context.analysis === undefined) return [];
-  const { url } = context.analysis;
+  const { url, failed } = context.analysis;
   return [
     '### Analysis',
     '',
-    url === undefined
-      ? 'The OAT analysis behind these changes is not committed; it is in the run artifact.'
-      : `The OAT analysis behind these changes is not committed: [view the analysis](${url}) (a run artifact; it expires with the run's artifacts).`,
+    failed === true
+      ? 'The OAT analysis behind these changes is not committed, and attaching it to this pull request failed; it is in the run artifact.'
+      : url === undefined
+        ? 'The OAT analysis behind these changes is attached to this pull request as an artifact, not committed.'
+        : `The OAT analysis behind these changes is attached to this pull request, not committed: [view the analysis](${url}).`,
     '',
   ];
 }

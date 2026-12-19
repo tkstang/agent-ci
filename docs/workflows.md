@@ -55,21 +55,21 @@ public, so the helper checkout uses the job's `GITHUB_TOKEN` without a
 separate source token.
 
 > [!NOTE]
-> The consumer templates pin `v0.3.2` (the PR-command template pins a reviewed
-> commit SHA); replace that pin with a reviewed agent-ci commit SHA or a later
-> release when you copy one.
+> The consumer templates pin `v0.3.3`; `agent-ci-pr-command.yml` pins a
+> reviewed commit SHA. Replace the ref with a reviewed agent-ci release or
+> commit SHA when you copy a template.
 
 ## run-agent.yml
 
 Runs one prompt through the routed harness, then publishes. Its jobs hold
 separate authority:
 
-| Job                                 | Runs repository code | Holds                                                                                                                                                    | Does                                                                                                                                                                                                                                                 |
-| ----------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve`                           | no                   | `GITHUB_TOKEN` (helper checkout); for another repository `AGENT_CI_TARGET_TOKEN` and `AGENT_CI_TARGET_READ_TOKEN`, which it checks                       | Resolves the target repository, the one commit every job checks out, the publish base and the pull request to comment on (`agent-ci targets resolve`), and the route (`agent-ci route`).                                                             |
-| `setup` (only with `setup_command`) | yes                  | no secret; the read-only target token for a private other repository                                                                                     | Runs `setup_command` in the target checkout and uploads the working tree without `.git`.                                                                                                                                                             |
-| `agent` (`agent-job.yml`)           | the agent            | the one model credential the route names, the read-only target token; for a pool route only, `AGENT_CI_PROXY_BASE_URL`                                   | Restores the setup tree (`agent-ci workspace restore`), installs the harness and skills, runs `agent-ci run`, and uploads `run-result.json`, `run-log.jsonl` and `changes.json` with their digest.                                                   |
-| `publish`                           | no                   | `contents: write` and `pull-requests: write` (`GITHUB_TOKEN`, or `AGENT_CI_TARGET_TOKEN` for another repository), the optional `AGENT_CI_NOTIFY_WEBHOOK` | Downloads the agent's artifact by ID, checks its digest, attaches the OAT analysis (`agent-ci analysis`), publishes the static-branch pull request and the PR comment (`agent-ci publish`), and sends the optional notification (`agent-ci notify`). |
+| Job                                 | Runs repository code | Holds                                                                                                                                                    | Does                                                                                                                                                                                                                                                            |
+| ----------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve`                           | no                   | `GITHUB_TOKEN` (helper checkout); for another repository `AGENT_CI_TARGET_TOKEN` and `AGENT_CI_TARGET_READ_TOKEN`, which it checks                       | Resolves the target repository, the one commit every job checks out, the publish base and the pull request to comment on (`agent-ci targets resolve`), and the route (`agent-ci route`).                                                                        |
+| `setup` (only with `setup_command`) | yes                  | no secret; the read-only target token for a private other repository                                                                                     | Runs `setup_command` in the target checkout and uploads the working tree without `.git`.                                                                                                                                                                        |
+| `agent` (`agent-job.yml`)           | the agent            | the one model credential the route names, the read-only target token; for a pool route only, `AGENT_CI_PROXY_BASE_URL`                                   | Restores the setup tree (`agent-ci workspace restore`), installs the harness and skills, runs `agent-ci run`, and uploads `run-result.json`, `run-log.jsonl` and `changes.json` with their digest.                                                              |
+| `publish`                           | no                   | `contents: write` and `pull-requests: write` (`GITHUB_TOKEN`, or `AGENT_CI_TARGET_TOKEN` for another repository), the optional `AGENT_CI_NOTIFY_WEBHOOK` | Downloads the agent's artifact by ID, checks its digest, publishes the static-branch pull request (with any OAT analysis attached as a pull request artifact) and the PR comment (`agent-ci publish`), and sends the optional notification (`agent-ci notify`). |
 
 Key inputs (all optional; see the file for every input):
 
@@ -124,11 +124,14 @@ Publishing details (`agent-ci publish`):
   them.
 - Files under `.oat/repo/analysis/` (the OAT analysis the agent presets write
   before applying it) are never committed, whatever the target's
-  `.gitignore` says. The publish job extracts them with `agent-ci analysis`,
-  attaches them to the run as one unzipped Markdown file named
-  `<artifact_name>-analysis.md`, and the pull request body links to it under
-  "Analysis". The link expires with the run's artifacts. A run that changed
-  only analysis files opens no pull request.
+  `.gitignore` says. `agent-ci publish` attaches them to the pull request as
+  one [pull request artifact](https://github.com/github/gh-pr-artifact)
+  named `oat-analysis`, a Markdown document GitHub renders and versions on
+  each publish, and the pull request body links to it under "Analysis".
+  Attaching needs the pull request artifacts preview on the publishing
+  account; a failed attach is reported in the publish result and the pull
+  request body, and does not fail the publish. A run that changed only
+  analysis files opens no pull request.
 
 Edit runs that may retry run every attempt in a fresh copy of the repository
 and promote only the successful attempt's changes.

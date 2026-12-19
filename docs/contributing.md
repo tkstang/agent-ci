@@ -18,6 +18,8 @@ where each topic belongs.
 - Asset-only directories do not need an index.
 - Add `title` and `description` metadata to authored pages. Use relative `.md`
   links so navigation works when reading the repository directly.
+- Use `.md` for documentation pages; use `.mdx` only when a page needs JSX or
+  components.
 - Preserve existing local instructions and repository-specific guidance.
 
 ## Review and verification

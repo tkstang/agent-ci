@@ -49,6 +49,36 @@ describe('createGitHubClient', () => {
     expect(seen.every((value) => value === `Bearer ${TOKEN}`)).toBe(true);
   });
 
+  it('puts the pull request artifact by name with its commit', async () => {
+    const seen: { method?: string; url: string; body: unknown }[] = [];
+    const fakeFetch = (async (url: string, init?: RequestInit) => {
+      seen.push({
+        ...(init?.method === undefined ? {} : { method: init.method }),
+        url,
+        body: JSON.parse(String(init?.body)),
+      });
+      return Response.json({ number: 3 }, { status: 201 });
+    }) as unknown as typeof fetch;
+    const client = createGitHubClient({
+      token: TOKEN,
+      repo: 'o/r',
+      fetch: fakeFetch,
+    });
+    if (!client.ok) throw new Error('client');
+    const put = await client.value.putPullArtifact(7, 'oat-analysis', {
+      body: '# A\n',
+      commitOid: 'c'.repeat(40),
+    });
+    expect(put).toEqual({ ok: true, value: { number: 3 } });
+    expect(seen).toEqual([
+      {
+        method: 'PUT',
+        url: 'https://api.github.com/repos/o/r/pulls/7/artifacts/oat-analysis',
+        body: { type: 'generic', body: '# A\n', commit_oid: 'c'.repeat(40) },
+      },
+    ]);
+  });
+
   it('retries /user once before falling back', async () => {
     let calls = 0;
     const fakeFetch = (async () => {

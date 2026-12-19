@@ -45,7 +45,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: tkstang/agent-ci/.github/workflows/run-agent.yml@v0.3.2
+    uses: tkstang/agent-ci/.github/workflows/run-agent.yml@v0.3.3
     with:
       model: ${{ inputs.model }}
       prompt: ${{ inputs.prompt }}

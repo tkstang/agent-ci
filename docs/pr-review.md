@@ -242,15 +242,15 @@ is off unless the caller sets `verify: true`.
        command: node_modules/.bin/vitest run
    ```
 
-Limits: 1-10 checks with unique names matching `[a-z][a-z0-9-]{0,39}`, a
-command of at most 2 KiB, a timeout of 1-30 minutes (default 10), a
-one-line description of at most 200 characters, and a 64 KiB file. The
-file is read from the head of the default branch, or of the branch the
-caller names in `verify_config_ref`, never from the pull request, so a
-pull request cannot add or change a check. Do not set
-`verify_config_ref` to the pull request's base branch
-(`github.base_ref`): its author can retarget the pull request to a
-branch they pushed.
+   Limits: 1-10 checks with unique names matching `[a-z][a-z0-9-]{0,39}`, a
+   command of at most 2 KiB, a timeout of 1-30 minutes (default 10), a
+   one-line description of at most 200 characters, and a 64 KiB file. The
+   file is read from the head of the default branch, or of the branch the
+   caller names in `verify_config_ref`, never from the pull request, so a
+   pull request cannot add or change a check. Do not set
+   `verify_config_ref` to the pull request's base branch
+   (`github.base_ref`): its author can retarget the pull request to a
+   branch they pushed.
 
 2. **Request it** with `/agent-ci-verify-review` or the
    `agent-ci:verify-review` label.
@@ -276,7 +276,7 @@ branch they pushed.
    it cannot pass arguments or run a command. Only Claude and Codex reviewer
    routes can use it; the gate refuses an OpenCode or Cursor reviewer for a
    verify-review request (and `review pass` refuses one with
-   `E_POLICY_HARNESS`). In the shipped routing table the only Codex route
+   `E_POLICY_HARNESS`). In the shipped routing table every Codex route
    is a pool route, and verify-review is refused in CI with `allow_pool`,
    so verify-review in Actions currently uses Claude reviewers.
 5. **The findings gate** recomputes every cited evidence ID and drops
