@@ -55,9 +55,8 @@ public, so the helper checkout uses the job's `GITHUB_TOKEN` without a
 separate source token.
 
 > [!NOTE]
-> The consumer templates pin `v0.3.3`; `agent-ci-pr-command.yml` pins a
-> reviewed commit SHA. Replace the ref with a reviewed agent-ci release or
-> commit SHA when you copy a template.
+> The consumer templates pin the latest agent-ci release. Replace the ref
+> with a reviewed agent-ci release or commit SHA when you copy a template.
 
 ## run-agent.yml
 
