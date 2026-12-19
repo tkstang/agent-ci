@@ -35,8 +35,8 @@ on:
         description: What the agent should do.
         required: true
       model:
-        description: Qualified model (see agent-ci models).
-        default: deepseek-v4.1-flash
+        description: Qualified model (see agent-ci models). Empty = agent-ci's default.
+        default: ''
 
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: tkstang/agent-ci/.github/workflows/run-agent.yml@v0.3.3
+    uses: tkstang/agent-ci/.github/workflows/run-agent.yml@v0.3.4
     with:
       model: ${{ inputs.model }}
       prompt: ${{ inputs.prompt }}
