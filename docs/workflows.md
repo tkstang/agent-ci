@@ -148,7 +148,9 @@ and the publisher commits to the existing head after stale-state checks.
 Task text travels in a digest-bound artifact, never a job output or shell
 script. The workflow serializes executions per repository.
 
-`model`, `allowed_models` and `check_command` are required. Repository skills
+`check_command` is required. An empty `model` uses agent-ci's default model
+(`defaults.model` in `models.yaml`), and an empty `allowed_models` allows
+exactly the default and profile models. Repository skills
 come from `skills_source` in the pinned PR checkout and use native harness
 invocation syntax. The workflow exports `status`, `commit` and `pr_url`.
 See [PR commands](pr-commands.md) for setup, authorization, native skill

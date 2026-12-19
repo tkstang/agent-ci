@@ -17,8 +17,11 @@ summary on that PR and does not open another pull request.
    into the consumer repository's `.github/workflows/` directory. Replace
    its `uses:` ref with a reviewed agent-ci commit SHA or released version,
    then merge the caller into the repository's default branch.
-2. Configure `model` and `allowed_models`, and pass only the credential
-   the configured routes need. Optional `model_profiles` let comments choose
+2. Optionally set `model` (empty uses agent-ci's default model,
+   `defaults.model` in `models.yaml`) and `allowed_models` (empty allows
+   exactly the default and profile models), and pass only the credential
+   the configured routes need; the template passes `OPENCODE_API_KEY` for
+   the default. Optional `model_profiles` let comments choose
    among caller-defined mappings; they cannot supply arbitrary routes or credentials.
    See [Configuration and credentials](configuration.md).
 3. Set `setup_command` if the agent needs dependency preparation. It runs
@@ -103,7 +106,7 @@ resolution state. The command does not automatically resolve review threads.
 ## Choose a model profile
 
 Agent-ci defines the profile configuration and resolves it. Each consumer
-passes its required default `model` and optional `model_profiles` YAML to
+passes an optional default `model` (empty: agent-ci's default) and optional `model_profiles` YAML to
 `pr-agent.yml`. The supported profile names are `cost`, `balance` and
 `intelligence`. Each configured profile requires `model` and may pin
 `harness` or `route` using agent-ci's existing routing table.
@@ -138,9 +141,9 @@ Select a profile at the start of the task:
 ```
 
 `--model-profile balance` also works. Without the option, agent-ci uses the
-required default `model`, `harness` and `route`. A profile supplies a complete
-selection and does not inherit the default harness or route. Every configured
-model, including the default, must appear in `allowed_models`. Unknown config
+default `model`, `harness` and `route`. A profile supplies a complete
+selection and does not inherit the default harness or route. When `allowed_models`
+is set, every configured model, including the default, must appear in it. Unknown config
 fields, unsupported names and requests for unconfigured profiles fail before
 agent execution. There is no automatic fallback between profiles, and the
 names do not imply a provider or an automatic model router.

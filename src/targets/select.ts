@@ -163,7 +163,14 @@ export function selectTargets(
     let harness = '';
     let route = '';
     if (preset.kind === 'agent') {
-      model = options.model ?? target.model ?? defaults.model ?? '';
+      const pinned = target.route ?? defaults.route;
+      model =
+        options.model ??
+        target.model ??
+        defaults.model ??
+        // agent-ci's own default, unless a route pins the target.
+        (pinned === undefined ? options.models.defaults?.model : undefined) ??
+        '';
       // A model override replaces the target's harness and route pins.
       harness =
         options.model === undefined
@@ -176,7 +183,7 @@ export function selectTargets(
       if (model === '' && route === '') {
         return failure(
           'E_TARGETS_CONFIG',
-          `target ${target.id} has no model (set model, or defaults.model)`,
+          `target ${target.id} has no model (set model, or defaults.model, or agent-ci's models.yaml defaults.model)`,
         );
       }
       const resolved = resolveRoute(options.models, {

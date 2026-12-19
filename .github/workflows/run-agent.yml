@@ -47,7 +47,7 @@ on:
         type: boolean
         default: false
       model:
-        description: Qualified model from models.yaml (for example claude-haiku-5-5, grok-4.7, fake-edit). Set model or route.
+        description: Qualified model from models.yaml (for example deepseek-v4.1-flash, grok-4.7, fake-edit). Empty (with no route) = agent-ci's default, models.yaml defaults.model.
         type: string
         default: ''
       harness:

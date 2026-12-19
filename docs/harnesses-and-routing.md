@@ -75,6 +75,14 @@ use the copy at the agent-ci commit they run, so adding a route means
 changing agent-ci itself. Locally, `--models <path>` points any command at
 another table.
 
+`defaults.model` names the model a run uses when its caller names neither a
+model nor a route: an empty workflow `model` input, an omitted `--model`, or a
+fleet target with no model. It is currently `deepseek-v4.1-flash`. Changing it
+is a release note, because callers pass the default model's credential secret
+themselves. A repository overrides it with its own `model` input, and a fleet
+with `targets.yaml` `defaults.model`. The PR review workflow keeps its own
+reviewer and adjudicator defaults in `pr-review.yml`.
+
 Each route has these fields (`src/routing/schema.ts`):
 
 | Field              | Required | Meaning                                                                                                                 |
@@ -117,6 +125,8 @@ The table loads only if every route passes these checks, else
 `agent-ci run`, `route`, `review` and `targets` resolve the same way
 (`src/routing/resolve.ts`):
 
+0. With neither `--model` nor `--route`, the model is the table's
+   `defaults.model`.
 1. `--route <id>` selects that route. It must serve `--model` and match
    `--harness` when those are also given. It is the only way to use a
    `paid-api` route or a route the fallback rules below would refuse.

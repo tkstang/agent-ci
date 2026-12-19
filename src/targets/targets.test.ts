@@ -288,6 +288,42 @@ describe('selectTargets', () => {
     ).toBe('E_TARGET_NOT_FOUND');
   });
 
+  it("falls back to agent-ci's default model unless the target pins a route", () => {
+    const withDefault = { ...models, defaults: { model: 'fake-edit' } };
+    const unset = YAML.replace('  model: claude-y\n', '').replace(
+      '    harness: claude\n',
+      '',
+    );
+    const selected = selectTargets(file(unset), {
+      preset: 'docs-update',
+      models: withDefault,
+      env,
+    });
+    if (!selected.ok) throw new Error(selected.message);
+    expect(selected.value.map((entry) => entry.model)).toEqual([
+      'fake-edit',
+      'fake-edit',
+    ]);
+    const pinned = selectTargets(
+      file(
+        unset.replace(
+          '  base: main\n',
+          '  base: main\n  route: claude-personal\n',
+        ),
+      ),
+      { preset: 'docs-update', models: withDefault, env },
+    );
+    if (!pinned.ok) throw new Error(pinned.message);
+    expect(pinned.value[0]).toMatchObject({
+      model: '',
+      route: 'claude-personal',
+    });
+    // Without any default the target is still refused.
+    expect(
+      code(selectTargets(file(unset), { preset: 'docs-update', models, env })),
+    ).toBe('E_TARGETS_CONFIG');
+  });
+
   it('allows the reset flag for one target only', () => {
     expect(
       code(

@@ -84,6 +84,11 @@ export type Route = z.infer<typeof RouteSchema>;
 
 export const ModelsFileSchema = z.strictObject({
   version: z.literal(1),
+  /**
+   * The model a run uses when its caller names neither a model nor a route:
+   * one place to change the default, which callers override per repository.
+   */
+  defaults: z.strictObject({ model: z.string().min(1) }).optional(),
   routes: z.array(RouteSchema).min(1),
 });
 export type ModelsFile = z.infer<typeof ModelsFileSchema>;

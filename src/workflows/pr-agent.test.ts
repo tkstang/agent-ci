@@ -207,7 +207,9 @@ describe('PR command workflow authority and transport', () => {
     const { jobs, on } = await load('.github/workflows/pr-agent.yml');
     const inputs = (on.workflow_call as { inputs: Record<string, unknown> })
       .inputs;
-    expect(inputs.model).toMatchObject({ required: true });
+    // Empty: agent-ci's default model and the configured allowlist.
+    expect(inputs.model).toMatchObject({ default: '' });
+    expect(inputs.allowed_models).toMatchObject({ default: '' });
     expect(inputs.model_profiles).toMatchObject({
       type: 'string',
       default: '',
