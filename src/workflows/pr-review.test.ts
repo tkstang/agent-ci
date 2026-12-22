@@ -571,7 +571,14 @@ describe('consumer PR review template', () => {
     expect(job.steps).toBeUndefined();
     // Optional passes and pool use stay off until the repository opts in.
     expect(job.with?.verify).toBe(false);
-    expect(job.with?.reviewer_model).toBe('gpt-6.2-sol-high');
+    // Inherited, so the template never names a model its pin does not route.
+    for (const input of [
+      'reviewer_model',
+      'second_reviewer_model',
+      'adjudicator_model',
+      'allowed_models',
+    ])
+      expect(job.with).not.toHaveProperty(input);
     expect(job.with?.second_reviewer).toBe(false);
     expect(job.with?.adjudicator).toBe(false);
     expect(job.with?.allow_pool).toBeUndefined();
