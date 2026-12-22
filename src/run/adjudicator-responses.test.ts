@@ -43,79 +43,88 @@ function checkStrictSchema(node: unknown): void {
 }
 
 describe('direct adjudicator HTTP boundary', () => {
-  it('sends the exact authenticated no-tools strict Responses request and reports usage without a CLI session', async () => {
-    let captured: unknown;
-    const s = await server((req, res) => {
-      void requestBody(req).then((body) => {
-        captured = {
-          method: req.method,
-          url: req.url,
-          auth: req.headers.authorization,
-          body,
-        };
-        const response = completedResponse();
-        res.end(
-          JSON.stringify({
-            ...response,
-            output: [{ type: 'reasoning', summary: [] }, ...response.output],
-          }),
-        );
+  it.each([
+    ['gpt-6.1-sol-low', 'gpt-6.1-sol'],
+    ['gpt-6.2-sol-low', 'gpt-6.2-sol'],
+  ])(
+    'sends the exact authenticated no-tools strict Responses request for %s and reports usage without a CLI session',
+    async (model, providerModel) => {
+      let captured: unknown;
+      const s = await server((req, res) => {
+        void requestBody(req).then((body) => {
+          captured = {
+            method: req.method,
+            url: req.url,
+            auth: req.headers.authorization,
+            body,
+          };
+          const response = completedResponse();
+          res.end(
+            JSON.stringify({
+              ...response,
+              output: [{ type: 'reasoning', summary: [] }, ...response.output],
+            }),
+          );
+        });
       });
-    });
-    const result = await runAdjudicatorResponses(input(s));
-    expect(result.outcome).toEqual({
-      ok: true,
-      finalText: '{"operations":[]}',
-      usage: { inputTokens: 12, outputTokens: 4, cacheReadTokens: 2 },
-    });
-    expect(captured).toMatchObject({
-      method: 'POST',
-      url: '/v1/responses',
-      auth: `Bearer ${KEY}`,
-      body: {
-        model: 'gpt-6.1-sol',
-        reasoning: { effort: 'low' },
-        tools: [],
-        tool_choice: 'none',
-        store: false,
-        stream: false,
-        text: {
-          format: {
-            type: 'json_schema',
-            name: 'adjudication',
-            strict: true,
-            schema: {
-              properties: {
-                operations: {
-                  items: {
-                    required: [
-                      'candidate_id',
-                      'op',
-                      'to_severity',
-                      'reason',
-                      'references',
-                    ],
+      const result = await runAdjudicatorResponses({
+        ...input(s),
+        route: { ...s.route, model, providerModel },
+      });
+      expect(result.outcome).toEqual({
+        ok: true,
+        finalText: '{"operations":[]}',
+        usage: { inputTokens: 12, outputTokens: 4, cacheReadTokens: 2 },
+      });
+      expect(captured).toMatchObject({
+        method: 'POST',
+        url: '/v1/responses',
+        auth: `Bearer ${KEY}`,
+        body: {
+          model: providerModel,
+          reasoning: { effort: 'low' },
+          tools: [],
+          tool_choice: 'none',
+          store: false,
+          stream: false,
+          text: {
+            format: {
+              type: 'json_schema',
+              name: 'adjudication',
+              strict: true,
+              schema: {
+                properties: {
+                  operations: {
+                    items: {
+                      required: [
+                        'candidate_id',
+                        'op',
+                        'to_severity',
+                        'reason',
+                        'references',
+                      ],
+                    },
                   },
                 },
               },
             },
           },
         },
-      },
-    });
-    const body = (captured as { body: Record<string, unknown> }).body;
-    expect(Object.keys(body).toSorted()).toEqual([
-      'input',
-      'model',
-      'reasoning',
-      'store',
-      'stream',
-      'text',
-      'tool_choice',
-      'tools',
-    ]);
-    checkStrictSchema(body.text);
-  });
+      });
+      const body = (captured as { body: Record<string, unknown> }).body;
+      expect(Object.keys(body).toSorted()).toEqual([
+        'input',
+        'model',
+        'reasoning',
+        'store',
+        'stream',
+        'text',
+        'tool_choice',
+        'tools',
+      ]);
+      checkStrictSchema(body.text);
+    },
+  );
 
   it('bounds stateless repair context before sending any HTTP request', async () => {
     let hits = 0;

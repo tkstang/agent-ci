@@ -520,34 +520,37 @@ describe('configureRequest', () => {
     });
   });
 
-  it('plans the exact Sol Low adjudicator and refuses a forged route alias or effort before execution', async () => {
-    const loaded = await loadModelsFile(DEFAULT_MODELS_PATH);
-    if (!loaded.ok) throw new Error(loaded.message);
-    const options = {
-      models: loaded.value,
-      allowPool: true,
-      env: { CI: 'true', RUNNER_ENVIRONMENT: 'self-hosted' },
-      allowedModels: ['claude-haiku-4-5', 'gpt-6.1-sol-low'],
-    };
-    const command = '/agent-ci-review adjudicator_model=gpt-6.1-sol-low';
-    expect(configure(command, options)).toMatchObject({ status: 'planned' });
-    for (const change of [
-      { effort: 'high' },
-      { providerModel: 'gpt-5.6-luna' },
-      { account: 'personal' as const },
-    ]) {
-      const models = {
-        ...loaded.value,
-        routes: loaded.value.routes.map((route) =>
-          route.model === 'gpt-6.1-sol-low' ? { ...route, ...change } : route,
-        ),
+  it.each(['gpt-6.1-sol-low', 'gpt-6.2-sol-low'])(
+    'plans the exact %s adjudicator and refuses a forged route alias or effort before execution',
+    async (model) => {
+      const loaded = await loadModelsFile(DEFAULT_MODELS_PATH);
+      if (!loaded.ok) throw new Error(loaded.message);
+      const options = {
+        models: loaded.value,
+        allowPool: true,
+        env: { CI: 'true', RUNNER_ENVIRONMENT: 'self-hosted' },
+        allowedModels: ['claude-haiku-4-5', model],
       };
-      expect(configure(command, { ...options, models })).toMatchObject({
-        status: 'failed',
-        failure: { detail: expect.stringContaining('tool-free') },
-      });
-    }
-  });
+      const command = `/agent-ci-review adjudicator_model=${model}`;
+      expect(configure(command, options)).toMatchObject({ status: 'planned' });
+      for (const change of [
+        { effort: 'high' },
+        { providerModel: 'gpt-5.6-luna' },
+        { account: 'personal' as const },
+      ]) {
+        const models = {
+          ...loaded.value,
+          routes: loaded.value.routes.map((route) =>
+            route.model === model ? { ...route, ...change } : route,
+          ),
+        };
+        expect(configure(command, { ...options, models })).toMatchObject({
+          status: 'failed',
+          failure: { detail: expect.stringContaining('tool-free') },
+        });
+      }
+    },
+  );
 
   it('blames the requester for a model name with invalid syntax', () => {
     for (const command of [

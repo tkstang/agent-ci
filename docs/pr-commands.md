@@ -111,16 +111,16 @@ passes an optional default `model` (empty: agent-ci's default) and optional `mod
 `intelligence`. Each configured profile requires `model` and may pin
 `harness` or `route` using agent-ci's existing routing table.
 
-For example, a consumer using Sol 6.1 High through Codex can configure:
+For example, a consumer using Sol 6.2 High through Codex can configure:
 
 ```yaml
 with:
-  model: gpt-6.1-sol-high
+  model: gpt-6.2-sol-high
   harness: codex
-  allowed_models: gpt-6.1-sol-high
+  allowed_models: gpt-6.2-sol-high
   model_profiles: |
     balance:
-      model: gpt-6.1-sol-high
+      model: gpt-6.2-sol-high
       harness: codex
   allow_pool: true
 secrets:

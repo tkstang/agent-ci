@@ -111,7 +111,8 @@ export async function runAdjudicatorResponses(
         Authorization: `Bearer ${input.env.AGENT_CI_PROXY_API_KEY ?? ''}`,
       },
       body: JSON.stringify({
-        model: 'gpt-6.1-sol',
+        // adjudicatorTransport above admitted only an exact model/provider pair.
+        model: input.route.providerModel,
         reasoning: { effort: 'low' },
         input: context,
         tools: [],

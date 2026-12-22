@@ -263,7 +263,7 @@ credential over the network.
   removed and may only drop or downgrade findings: it cannot add any or
   change protected ones (`high`, `critical`, or at or above
   `fail_on_severity`), and the findings gate enforces these limits again.
-- The direct adjudicator is limited to Sol 6.1 Low on the subscription pool.
+- The direct adjudicator is limited to Sol 6.1 or 6.2 Low on the subscription pool.
   It posts only to the selected proxy's `/v1/responses`, refuses redirects,
   sends no tools, disables storage and streaming, and requests the strict
   adjudication schema. A single deadline covers headers and body; response

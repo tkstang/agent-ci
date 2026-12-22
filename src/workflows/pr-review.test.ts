@@ -154,15 +154,19 @@ describe('pr-review.yml', () => {
     const { inputs } = workflow.on.workflow_call as {
       inputs: Record<string, { default?: unknown }>;
     };
-    expect(inputs.reviewer_model?.default).toBe('gpt-6.1-sol-high');
-    expect(inputs.second_reviewer_model?.default).toBe('claude-opus-5-5-high');
-    expect(inputs.adjudicator_model?.default).toBe('gpt-6.1-sol-low');
+    expect(inputs.reviewer_model?.default).toBe('gpt-6.2-sol-high');
+    expect(inputs.second_reviewer_model?.default).toBe('claude-opus-5-6-high');
+    expect(inputs.adjudicator_model?.default).toBe('gpt-6.2-sol-low');
     expect(inputs.second_reviewer?.default).toBe(false);
     expect(inputs.adjudicator?.default).toBe(false);
     expect(inputs.allow_pool?.default).toBe(false);
     expect(inputs.runs_on?.default).toBe('ubuntu-latest');
     const allowed = String(inputs.allowed_models?.default).trim().split(/\s+/u);
+    // The previous models stay for callers that name one without an allowlist.
     expect(allowed).toEqual([
+      'gpt-6.2-sol-high',
+      'claude-opus-5-6-high',
+      'gpt-6.2-sol-low',
       'gpt-6.1-sol-high',
       'claude-opus-5-5-high',
       'gpt-6.1-sol-low',
@@ -567,7 +571,14 @@ describe('consumer PR review template', () => {
     expect(job.steps).toBeUndefined();
     // Optional passes and pool use stay off until the repository opts in.
     expect(job.with?.verify).toBe(false);
-    expect(job.with?.reviewer_model).toBe('gpt-6.1-sol-high');
+    // Inherited, so the template never names a model its pin does not route.
+    for (const input of [
+      'reviewer_model',
+      'second_reviewer_model',
+      'adjudicator_model',
+      'allowed_models',
+    ])
+      expect(job.with).not.toHaveProperty(input);
     expect(job.with?.second_reviewer).toBe(false);
     expect(job.with?.adjudicator).toBe(false);
     expect(job.with?.allow_pool).toBeUndefined();

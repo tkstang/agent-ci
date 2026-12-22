@@ -105,11 +105,12 @@ jobs:
     with:
       pr_number: ${{ inputs.pr_number || '' }}
       command: ${{ inputs.command || '' }}
-      reviewer_model: gpt-6.1-sol-high
+      # Models and allowed_models come from the pinned release's defaults, so
+      # they always match its routes. To choose your own, set reviewer_model,
+      # second_reviewer_model or adjudicator_model, and list every model a
+      # request may use in allowed_models.
       second_reviewer: false
-      second_reviewer_model: claude-opus-5-5-high
       adjudicator: false
-      adjudicator_model: gpt-6.1-sol-low
       # For the default pool routes, opt in and choose how the pool is reached
       # (docs/running-models.md):
       # allow_pool: true
@@ -122,10 +123,6 @@ jobs:
       # Leave it off until available; personal callers can then enable it.
       # Opus stays on request.
       verify: false # true allows verify-review (see above)
-      allowed_models: |
-        gpt-6.1-sol-high
-        claude-opus-5-5-high
-        gpt-6.1-sol-low
     secrets:
       AGENT_CI_PROXY_API_KEY: ${{ secrets.AGENT_CI_PROXY_API_KEY }}
       # Optional Opus second reviewer; map the existing pool key, not a new credential.

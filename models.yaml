@@ -103,6 +103,19 @@ routes:
     qualified: null
     notes: Metered API key; never chosen automatically, select with --route.
 
+  - id: claude-opus-5-6-high-pool
+    model: claude-opus-5-6-high
+    harness: claude
+    family: claude
+    providerModel: claude-opus-5-6
+    credentials: [ANTHROPIC_AUTH_TOKEN]
+    baseUrl: http://127.0.0.1:8317
+    effort: high
+    billing: subscription
+    account: pool
+    structuredOutput: json-schema
+    qualified: null
+    notes: Optional second reviewer; explicit high effort through Claude Code.
   - id: claude-opus-5-5-high-pool
     model: claude-opus-5-5-high
     harness: claude
@@ -115,9 +128,22 @@ routes:
     account: pool
     structuredOutput: json-schema
     qualified: null
-    notes: Optional second reviewer; explicit high effort through Claude Code.
+    notes: Previous second reviewer, kept for existing callers; explicit high effort through Claude Code.
 
   # --- Codex -----------------------------------------------------------------
+  - id: gpt-6.2-sol-high-pool
+    model: gpt-6.2-sol-high
+    harness: codex
+    family: openai
+    providerModel: gpt-6.2-sol
+    credentials: [AGENT_CI_PROXY_API_KEY]
+    baseUrl: http://127.0.0.1:8317/v1
+    effort: high
+    billing: subscription
+    account: pool
+    structuredOutput: output-schema
+    qualified: null
+    notes: Primary reviewer; explicit high effort through the subscription pool.
   - id: gpt-6.1-sol-high-pool
     model: gpt-6.1-sol-high
     harness: codex
@@ -130,7 +156,20 @@ routes:
     account: pool
     structuredOutput: output-schema
     qualified: null
-    notes: Primary reviewer; explicit high effort through the subscription pool.
+    notes: Previous primary reviewer, kept for existing callers; explicit high effort through the subscription pool.
+  - id: gpt-6.2-sol-low-pool
+    model: gpt-6.2-sol-low
+    harness: codex
+    family: openai
+    providerModel: gpt-6.2-sol
+    credentials: [AGENT_CI_PROXY_API_KEY]
+    baseUrl: http://127.0.0.1:8317/v1
+    effort: low
+    billing: subscription
+    account: pool
+    structuredOutput: output-schema
+    qualified: null
+    notes: Low-effort alias; only adjudication uses direct no-tools pool Responses.
   - id: gpt-6.1-sol-low-pool
     model: gpt-6.1-sol-low
     harness: codex
@@ -143,7 +182,7 @@ routes:
     account: pool
     structuredOutput: output-schema
     qualified: null
-    notes: Low-effort alias; only adjudication uses direct no-tools pool Responses.
+    notes: Previous low-effort alias, kept for existing callers; only adjudication uses direct no-tools pool Responses.
   - id: gpt-5.6-luna-pool
     model: gpt-5.6-luna
     harness: codex

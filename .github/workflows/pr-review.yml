@@ -60,7 +60,7 @@ on:
       reviewer_model:
         description: Primary reviewer model (a models.yaml model name).
         type: string
-        default: gpt-6.1-sol-high
+        default: gpt-6.2-sol-high
       second_reviewer:
         description: Run the independent second reviewer on every request.
         type: boolean
@@ -68,7 +68,7 @@ on:
       second_reviewer_model:
         description: Default second reviewer model; setting it does not turn the pass on.
         type: string
-        default: claude-opus-5-5-high
+        default: claude-opus-5-6-high
       adjudicator:
         description: Run the tool-free adjudicator (Claude or Sol Low pool) on every request.
         type: boolean
@@ -76,11 +76,14 @@ on:
       adjudicator_model:
         description: Default adjudicator model; setting it does not turn the pass on.
         type: string
-        default: gpt-6.1-sol-low
+        default: gpt-6.2-sol-low
       allowed_models:
         description: Newline- or comma-separated model names a request may select (defaults included).
         type: string
         default: |
+          gpt-6.2-sol-high
+          claude-opus-5-6-high
+          gpt-6.2-sol-low
           gpt-6.1-sol-high
           claude-opus-5-5-high
           gpt-6.1-sol-low
