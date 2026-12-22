@@ -9,6 +9,15 @@ import type { Route } from '@agent-ci/routing/schema.js';
 /** A purpose-specific transport, never a new harness or CLI capability. */
 export type AdjudicatorTransport = 'harness' | 'adjudicator-responses';
 
+/**
+ * The only models admitted to the direct transport, each bound to its one
+ * provider model. Every other route condition below applies to all of them.
+ */
+const DIRECT_PROVIDER_MODELS: ReadonlyMap<string, string> = new Map([
+  ['gpt-6.1-sol-low', 'gpt-6.1-sol'],
+  ['gpt-6.2-sol-low', 'gpt-6.2-sol'],
+]);
+
 /** Shared by planning, route outputs and execution; never includes the endpoint. */
 export function adjudicatorTransport(
   route: Route,
@@ -18,8 +27,9 @@ export function adjudicatorTransport(
   if (!policy.ok) return policy;
   const eligible = checkEligibility(route, request);
   if (!eligible.ok) return eligible;
+  const directProviderModel = DIRECT_PROVIDER_MODELS.get(route.model);
   if (
-    route.model !== 'gpt-6.1-sol-low' &&
+    directProviderModel === undefined &&
     (route.harness === 'claude' || route.harness === 'fake')
   )
     return success('harness');
@@ -35,8 +45,8 @@ export function adjudicatorTransport(
     // Refuse without exposing the configured endpoint.
   }
   if (
-    route.model === 'gpt-6.1-sol-low' &&
-    route.providerModel === 'gpt-6.1-sol' &&
+    directProviderModel !== undefined &&
+    route.providerModel === directProviderModel &&
     route.effort === 'low' &&
     route.harness === 'codex' &&
     route.family === 'openai' &&
@@ -51,6 +61,6 @@ export function adjudicatorTransport(
     return success('adjudicator-responses');
   return failure(
     'E_POLICY_HARNESS',
-    'the adjudicator requires a tool-free Claude/fake harness or the exact Sol 6.1 Low subscription pool route',
+    'the adjudicator requires a tool-free Claude/fake harness or the exact Sol 6.1 or 6.2 Low subscription pool route',
   );
 }

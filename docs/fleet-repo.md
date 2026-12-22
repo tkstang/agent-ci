@@ -69,7 +69,7 @@ setting is needed.
    admitted label array. Both templates pin `v0.3.4`;
    review later releases before updating them. For the pool
    template, set each agent target's model to an admitted pool alias (for
-   example `gpt-6.1-sol-high`) instead of the personal example above. It
+   example `gpt-6.2-sol-high`) instead of the personal example above. It
    starts in JSON-only mode: set the repository Actions variable
    `AGENT_CI_TARGETS_JSON` to a target array whose entries include `base`
    and `model`. To use the YAML defaults/allowlist instead, change its

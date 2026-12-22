@@ -68,6 +68,9 @@ describe('checked-in models.yaml', () => {
   });
 
   it.each([
+    ['gpt-6.2-sol-high', 'gpt-6.2-sol', 'codex', 'high'],
+    ['gpt-6.2-sol-low', 'gpt-6.2-sol', 'codex', 'low'],
+    ['claude-opus-5-6-high', 'claude-opus-5-6', 'claude', 'high'],
     ['gpt-6.1-sol-high', 'gpt-6.1-sol', 'codex', 'high'],
     ['gpt-6.1-sol-low', 'gpt-6.1-sol', 'codex', 'low'],
     ['claude-opus-5-5-high', 'claude-opus-5-5', 'claude', 'high'],

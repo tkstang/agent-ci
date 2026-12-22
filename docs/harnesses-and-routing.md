@@ -5,8 +5,8 @@ description: How agent-ci turns a model name into a harness, credential and acco
 
 # Harnesses and routing
 
-A caller names a model, for example `gpt-6.1-sol-high` or
-`claude-opus-5-5-high`. agent-ci looks the model up in `models.yaml`, picks one route under its
+A caller names a model, for example `gpt-6.2-sol-high` or
+`claude-opus-5-6-high`. agent-ci looks the model up in `models.yaml`, picks one route under its
 routing policy, and runs that route's harness CLI with only the credential
 the route names. This page is the reference for harnesses, the routing
 table and the policy. Where each credential comes from is in
@@ -37,11 +37,12 @@ permissions, because the Cursor agent runs project hooks even in read-only
 mode.
 
 Routes can fix a reasoning effort independently of the provider model. The
-`gpt-6.1-sol-high` and `gpt-6.1-sol-low` model keys both use provider model
-`gpt-6.1-sol`, with `high` and `low` effort respectively. Distinct keys keep
+`gpt-6.2-sol-high` and `gpt-6.2-sol-low` model keys both use provider model
+`gpt-6.2-sol`, with `high` and `low` effort respectively. Distinct keys keep
 per-pass effort deterministic without relying on route order. Claude routes
 forward their effort as `--effort`; Codex routes use `model_reasoning_effort`.
-The new Sol and Opus review routes have not yet been qualified live.
+The Sol 6.1 and Opus 5.5 routes stay available for callers that still name
+them. None of the Sol and Opus review routes has been qualified live yet.
 
 "Repair turn" is the one extra turn agent-ci takes when a structured answer
 fails validation. CLI harnesses resume the same session where supported.
@@ -50,8 +51,9 @@ need more than the read-only posture:
 
 - The PR-review adjudicator needs a tool-free run. Claude Code uses
   `--tools ""`; the fake harness supports credential-free tests. The exact
-  `gpt-6.1-sol-low` pool route uses a dedicated Responses transport instead
-  of Codex CLI. It requires provider `gpt-6.1-sol`, effort `low`, harness
+  `gpt-6.2-sol-low` and `gpt-6.1-sol-low` pool routes use a dedicated
+  Responses transport instead of Codex CLI. Each requires its own provider
+  model (`gpt-6.2-sol` or `gpt-6.1-sol`), effort `low`, harness
   `codex`, family `openai`, subscription billing, pool account, no seeded
   login, exactly `AGENT_CI_PROXY_API_KEY`, and a pool endpoint with `/v1`.
   Other Codex aliases, efforts, accounts and paid API substitutions are
@@ -241,6 +243,9 @@ As of this commit (`agent-ci models` prints the live table):
 | `claude-haiku-5-5`     | `claude-haiku-5-5-pool`              | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | 2026-10-25 |
 | `claude-haiku-5-5`     | `claude-haiku-5-5-personal`          | claude   | personal | subscription | `CLAUDE_CODE_OAUTH_TOKEN` | not yet    |
 | `claude-haiku-5-5`     | `claude-haiku-5-5-api`               | claude   | personal | paid-api     | `ANTHROPIC_API_KEY`       | not yet    |
+| `gpt-6.2-sol-high`     | `gpt-6.2-sol-high-pool`              | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
+| `gpt-6.2-sol-low`      | `gpt-6.2-sol-low-pool`               | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
+| `claude-opus-5-6-high` | `claude-opus-5-6-high-pool`          | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | not yet    |
 | `gpt-6.1-sol-high`     | `gpt-6.1-sol-high-pool`              | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
 | `gpt-6.1-sol-low`      | `gpt-6.1-sol-low-pool`               | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
 | `claude-opus-5-5-high` | `claude-opus-5-5-high-pool`          | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | not yet    |
