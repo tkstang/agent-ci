@@ -42,7 +42,8 @@ Routes can fix a reasoning effort independently of the provider model. The
 per-pass effort deterministic without relying on route order. Claude routes
 forward their effort as `--effort`; Codex routes use `model_reasoning_effort`.
 The Sol 6.1 and Opus 5.5 routes stay available for callers that still name
-them. None of the Sol and Opus review routes has been qualified live yet.
+them. The Sol 6.2 and Opus 5.6 review routes were qualified live on 2026-12-23;
+the older Sol 6.1 and Opus 5.5 review routes have not been.
 
 "Repair turn" is the one extra turn agent-ci takes when a structured answer
 fails validation. CLI harnesses resume the same session where supported.

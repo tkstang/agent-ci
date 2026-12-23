@@ -118,7 +118,9 @@ flowchart LR
    object in their final text. A pass whose answer fails validation gets one
    repair turn by resuming the session (Claude, Codex and OpenCode; not
    Cursor). Reviewer runs never execute a setup command or install
-   repository skills, but a Codex or Cursor reviewer's own shell can still
+   repository skills. The prompt limits a reviewer whose only file access is a
+   shell (Codex) to listing, searching and printing files, but that is an
+   instruction, not a boundary: a Codex or Cursor reviewer's own shell can still
    run commands in the checkout (see
    [Security model](security-model.md#residual-risk)).
 3. **Adjudicator** (`review sources`, then `review adjudicate`), when
@@ -172,14 +174,16 @@ set `allow_pool: true` and the model secrets, and either pass a remote https
 private repository (see [Choosing how models run](running-models.md)). Pool
 opt-in defaults to `false`, which refuses the pool route; on the default
 `ubuntu-latest` runner a pool route also needs the remote origin. The new routes
-remain unqualified until their live checks pass.
+were qualified live on 2026-12-23 with local runs through the pool; a run in
+Actions has not been checked.
 
 Sol Low adjudication uses the existing subscription pool directly through
 Responses, with `tools: []`, `tool_choice: none`, low effort and a strict
 adjudication schema. It retains the run supervisor, guarded artifacts and
 one structured repair opportunity using bounded local prompt/answer context;
 it never resumes a Codex CLI session. Local protocol tests cover the request
-and lifecycle; live proxy compatibility remains unqualified. A caller may
+and lifecycle, and `gpt-6.2-sol-low` was qualified live through the pool on
+2026-12-23. A caller may
 explicitly enable it with `adjudicator: true`; keep
 `second_reviewer: false` so Opus runs only on request. The generic consumer
 template leaves both optional passes off.
