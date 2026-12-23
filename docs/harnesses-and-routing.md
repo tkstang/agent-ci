@@ -244,9 +244,9 @@ As of this commit (`agent-ci models` prints the live table):
 | `claude-haiku-5-5`     | `claude-haiku-5-5-pool`              | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | 2026-10-25 |
 | `claude-haiku-5-5`     | `claude-haiku-5-5-personal`          | claude   | personal | subscription | `CLAUDE_CODE_OAUTH_TOKEN` | not yet    |
 | `claude-haiku-5-5`     | `claude-haiku-5-5-api`               | claude   | personal | paid-api     | `ANTHROPIC_API_KEY`       | not yet    |
-| `gpt-6.2-sol-high`     | `gpt-6.2-sol-high-pool`              | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
-| `gpt-6.2-sol-low`      | `gpt-6.2-sol-low-pool`               | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
-| `claude-opus-5-6-high` | `claude-opus-5-6-high-pool`          | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | not yet    |
+| `gpt-6.2-sol-high`     | `gpt-6.2-sol-high-pool`              | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | 2026-12-23 |
+| `gpt-6.2-sol-low`      | `gpt-6.2-sol-low-pool`               | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | 2026-12-23 |
+| `claude-opus-5-6-high` | `claude-opus-5-6-high-pool`          | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | 2026-12-23 |
 | `gpt-6.1-sol-high`     | `gpt-6.1-sol-high-pool`              | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
 | `gpt-6.1-sol-low`      | `gpt-6.1-sol-low-pool`               | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
 | `claude-opus-5-5-high` | `claude-opus-5-5-high-pool`          | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | not yet    |
