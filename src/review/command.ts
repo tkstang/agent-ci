@@ -238,11 +238,17 @@ export function parseReviewCommand(body: unknown): CommandParse {
     } else {
       // Model names are checked here, so a malformed one is answered as the
       // commenter's mistake, not a workflow misconfiguration.
-      if (!MODEL_NAME.test(value))
+      if (!MODEL_NAME.test(value)) {
+        // Of the Sol routes, only Low can adjudicate.
+        const example =
+          optionKey === 'adjudicator_model'
+            ? 'gpt-6.2-sol-low'
+            : 'gpt-6.2-sol-high';
         throw commandError(
           command,
-          `${inlineCode(value)} is not a model name for \`${key}\`. Use a model from allowed_models, for example \`${key}=claude-haiku-4-5\`.`,
+          `${inlineCode(value)} is not a model name for \`${key}\`. Use a model from allowed_models, for example \`${key}=${example}\`.`,
         );
+      }
       (options as Record<string, string>)[optionKey] = value;
     }
     cursor += token.length;
