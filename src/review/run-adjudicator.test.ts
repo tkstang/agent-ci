@@ -57,6 +57,7 @@ const passes = [
       mode: 'review',
       pass: 'primary',
       ...SHAS,
+      reviewed: true,
       summary: 'One finding',
       findings: [
         {

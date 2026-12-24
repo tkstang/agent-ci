@@ -49,7 +49,14 @@ function finding(id: string, severity: string, line = 10) {
   };
 }
 function review(findings: unknown[]) {
-  return { version: 1, pass: 'primary', summary: 's', findings, ...SHAS };
+  return {
+    version: 1,
+    pass: 'primary',
+    reviewed: true,
+    summary: 's',
+    findings,
+    ...SHAS,
+  };
 }
 const candidates = collectCandidates(
   [

@@ -414,7 +414,12 @@ export function gateReview(input: GateInput): GatedReview {
       status.reason = `review output invalid: ${(error as Error).message}`;
       continue;
     }
-    status.status = 'valid';
+    // A blocked pass keeps its summary and findings, but is never complete.
+    if (envelope.header.reviewed) status.status = 'valid';
+    else {
+      status.status = 'blocked';
+      status.reason = 'the reviewer reported that it could not read the change';
+    }
     status.candidates = envelope.findings.length;
     summaries.push({ pass: name, summary: envelope.header.summary });
     const parsed = envelope.findings.map((raw, index) => {
@@ -634,7 +639,9 @@ export function gateReview(input: GateInput): GatedReview {
 
   const incomplete =
     !passes.some((p) => p.enabled) ||
-    passes.some((p) => p.enabled && p.status === 'failed');
+    passes.some(
+      (p) => p.enabled && (p.status === 'failed' || p.status === 'blocked'),
+    );
   return {
     version: 1,
     identity,

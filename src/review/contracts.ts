@@ -148,6 +148,8 @@ export type ReviewHeader = {
   base_sha: string;
   merge_base_sha: string;
   head_sha: string;
+  /** The reviewer's own report: false when it could not read the change. */
+  reviewed: boolean;
   summary: string;
 };
 export type Review = ReviewHeader & { findings: ReviewFinding[] };
@@ -251,7 +253,8 @@ export type GatedFinding = {
 export type GatedPass = {
   pass: ReviewPass;
   enabled: boolean;
-  status: 'valid' | 'failed' | 'disabled';
+  /** `blocked`: a valid answer that says the change could not be read. */
+  status: 'valid' | 'blocked' | 'failed' | 'disabled';
   reason: string | null;
   attempt: string | null;
   candidates: number;
@@ -500,6 +503,7 @@ export function validateReviewEnvelope(
       'base_sha',
       'merge_base_sha',
       'head_sha',
+      'reviewed',
       'summary',
       'findings',
     ])
@@ -508,6 +512,8 @@ export function validateReviewEnvelope(
   if (value.version !== 1) invalidReview('unsupported review version');
   if (!oneOf(value.mode, REVIEW_MODES)) invalidReview('invalid review mode');
   if (!oneOf(value.pass, REVIEW_PASSES)) invalidReview('invalid review pass');
+  if (typeof value.reviewed !== 'boolean')
+    invalidReview('reviewed must be true or false');
   const header: ReviewHeader = {
     version: 1,
     mode: value.mode,
@@ -515,6 +521,7 @@ export function validateReviewEnvelope(
     base_sha: sha(value.base_sha, 'base_sha', invalidReview),
     merge_base_sha: sha(value.merge_base_sha, 'merge_base_sha', invalidReview),
     head_sha: sha(value.head_sha, 'head_sha', invalidReview),
+    reviewed: value.reviewed,
     summary: '',
   };
   if (!text(value.summary, LIMITS.summaryBytes, true))
@@ -984,7 +991,7 @@ export function validateGatedReview(
         ]) &&
         oneOf(p.pass, REVIEW_PASSES) &&
         typeof p.enabled === 'boolean' &&
-        oneOf(p.status, ['valid', 'failed', 'disabled'] as const) &&
+        oneOf(p.status, ['valid', 'blocked', 'failed', 'disabled'] as const) &&
         (p.reason === null || text(p.reason, 512)) &&
         (p.attempt === null ||
           (typeof p.attempt === 'string' && ATTEMPT.test(p.attempt))) &&
