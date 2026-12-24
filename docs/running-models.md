@@ -31,7 +31,7 @@ what each job can reach in [Security model](security-model.md).
 | Subscription token         | GitHub-hosted                               | Directly, with your own subscription token                              | The route's token, for example `CLAUDE_CODE_OAUTH_TOKEN` or `OPENCODE_API_KEY` | The token reaches the agent step of every run that uses its route            |
 | Your machine (proxy pool)  | Self-hosted, registered to a private caller | Your CLIProxyAPI pool, on loopback or through `AGENT_CI_PROXY_BASE_URL` | The pool key, `allow_pool: true`, an admitted runner                           | Whoever can change the caller's workflows controls what runs on your machine |
 | Your endpoint (proxy pool) | GitHub-hosted                               | Your CLIProxyAPI pool at its https origin, `AGENT_CI_PROXY_BASE_URL`    | The pool key, the origin, `allow_pool: true`                                   | The pool key reaches the agent step, and a leaked key works from anywhere    |
-| Paid API key               | Any                                         | The provider API, metered                                               | The API key and, for the current table, an exact `route:`                      | It spends money on every request                                             |
+| Paid API key               | Any                                         | The provider API, metered                                               | The API key and, for the current table, an exact `route:`                      | Usage incurs metered charges                                                 |
 
 Which routes resolve in CI, and why a skipped subscription route never falls
 back to a paid one, is described under
