@@ -31,7 +31,7 @@ what each job can reach in [Security model](security-model.md).
 | Subscription token         | GitHub-hosted                               | Directly, with your own subscription token                              | The route's token, for example `CLAUDE_CODE_OAUTH_TOKEN` or `OPENCODE_API_KEY` | The token reaches the agent step of every run that uses its route            |
 | Your machine (proxy pool)  | Self-hosted, registered to a private caller | Your CLIProxyAPI pool, on loopback or through `AGENT_CI_PROXY_BASE_URL` | The pool key, `allow_pool: true`, an admitted runner                           | Whoever can change the caller's workflows controls what runs on your machine |
 | Your endpoint (proxy pool) | GitHub-hosted                               | Your CLIProxyAPI pool at its https origin, `AGENT_CI_PROXY_BASE_URL`    | The pool key, the origin, `allow_pool: true`                                   | The pool key reaches the agent step, and a leaked key works from anywhere    |
-| Paid API key               | Any                                         | The provider API, metered                                               | The API key and an exact `route:`                                              | It spends money; agent-ci never chooses it for you                           |
+| Paid API key               | Any                                         | The provider API, metered                                               | The API key and, for the current table, an exact `route:`                      | It spends money on every request                                             |
 
 Which routes resolve in CI, and why a skipped subscription route never falls
 back to a paid one, is described under
@@ -61,9 +61,9 @@ the pool key: `AGENT_CI_PROXY_API_KEY` for Codex routes, mapped to
 origin, for example when the runner is a VM that cannot reach its host's
 loopback.
 
-agent-ci labels every pool route `subscription` but cannot see what the proxy
-bills. Do not set `AGENT_CI_PROXY_BASE_URL` to a metered service (see
-[The proxy pool](harnesses-and-routing.md#the-proxy-pool)).
+The packaged table labels every pool route `subscription`, but agent-ci cannot
+see what the proxy bills. Do not set `AGENT_CI_PROXY_BASE_URL` to a metered
+service (see [The proxy pool](harnesses-and-routing.md#the-proxy-pool)).
 
 The runner runs target code and the agent. Register it only to a private
 caller: in a public repository, a fork pull request can add a workflow that

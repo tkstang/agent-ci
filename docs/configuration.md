@@ -177,8 +177,8 @@ proxy's host unless that secret points it at an https endpoint.
    or virtual machine, `127.0.0.1` is the guest's loopback; it does not reach
    a proxy running on the host. Set the `AGENT_CI_PROXY_BASE_URL` secret to
    the admitted private HTTPS origin instead. It must not be a metered
-   service: agent-ci cannot see what the proxy bills and labels every pool
-   route `subscription`. Check connectivity from the
+   service: the packaged table labels every pool route `subscription`, and
+   agent-ci cannot see what the proxy bills. Check connectivity from the
    actual runner identity and network namespace, reporting only success or
    failure. If the proxy is deliberately in the same namespace, a
    credential-free loopback check is
