@@ -15,7 +15,7 @@ after this page.
 
 ## Prerequisites
 
-- Node.js 24 or later and pnpm 11 (`package.json` pins `pnpm@11.8.0` and
+- Node.js 24 or later and pnpm 11 (`package.json` pins `pnpm@11.29.1` and
   `engines.node >=24`).
 - A clone of the public `tkstang/agent-ci` repository.
 - For a model-backed run, the harness CLI the route uses, on `PATH`:

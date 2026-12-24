@@ -10,7 +10,7 @@
 version: 1
 setup:
   command: >-
-    npm install --global --prefix "$HOME/.npm-global" pnpm@11.8.0
+    npm install --global --prefix "$HOME/.npm-global" pnpm@11.29.1
     && "$HOME/.npm-global/bin/pnpm" install --frozen-lockfile
   timeout_minutes: 10
 checks:
