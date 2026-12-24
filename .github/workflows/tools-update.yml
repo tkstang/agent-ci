@@ -154,7 +154,7 @@ jobs:
           exit 1
 
       - name: Check out the agent-ci helpers
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.agent_ci_repository || job.workflow_repository }}
           ref: ${{ inputs.agent_ci_ref || job.workflow_sha }}
@@ -208,7 +208,7 @@ jobs:
           exit 1
 
       - name: Check out the target repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ needs.resolve.outputs.repository }}
           token: ${{ needs.resolve.outputs.cross == 'true' && secrets.AGENT_CI_TARGET_READ_TOKEN || github.token }}
@@ -217,7 +217,7 @@ jobs:
           persist-credentials: false
 
       - name: Check out the agent-ci helpers
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.agent_ci_repository || job.workflow_repository }}
           ref: ${{ inputs.agent_ci_ref || job.workflow_sha }}
@@ -280,7 +280,7 @@ jobs:
       # The publisher pushes with this checkout's token: GITHUB_TOKEN for the
       # calling repository, AGENT_CI_TARGET_TOKEN for another one.
       - name: Check out the target repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ needs.resolve.outputs.repository }}
           token: ${{ needs.resolve.outputs.cross == 'true' && secrets.AGENT_CI_TARGET_TOKEN || github.token }}
@@ -288,7 +288,7 @@ jobs:
           ref: ${{ needs.resolve.outputs.sha }}
 
       - name: Check out the agent-ci helpers
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.agent_ci_repository || job.workflow_repository }}
           ref: ${{ inputs.agent_ci_ref || job.workflow_sha }}

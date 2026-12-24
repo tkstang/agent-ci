@@ -126,7 +126,7 @@ jobs:
       account: ${{ steps.gate.outputs.account }}
     steps:
       - name: Check out the agent-ci helpers
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
@@ -178,14 +178,14 @@ jobs:
       prepared_sha256: ${{ steps.pack.outputs.sha256 }}
     steps:
       - name: Check out the PR head
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ needs.gate.outputs.repository }}
           ref: ${{ needs.gate.outputs.head_sha }}
           path: target
           persist-credentials: false
       - name: Set up Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Run the setup command
@@ -251,7 +251,7 @@ jobs:
       contents: read
     steps:
       - name: Check out the PR head
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ needs.gate.outputs.repository }}
           ref: ${{ needs.gate.outputs.head_sha }}
@@ -259,7 +259,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Check out the agent-ci helpers
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
@@ -313,7 +313,7 @@ jobs:
       pr_url: ${{ steps.publish.outputs.pr_url }}
     steps:
       - name: Check out the PR head for publishing
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ needs.gate.outputs.repository }}
           ref: ${{ needs.gate.outputs.head_sha }}
@@ -321,7 +321,7 @@ jobs:
           path: target
           fetch-depth: 0
       - name: Check out the agent-ci helpers
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
