@@ -83,6 +83,10 @@ describe('parseReviewCommand', () => {
     ],
     ['/agent-ci-review reviewer_model=bad!name', 'is not a model name'],
     [
+      '/agent-ci-review adjudicator_model=bad!name',
+      'adjudicator_model=gpt-6.2-sol-low',
+    ],
+    [
       '/agent-ci-review second_reviewer_model=opus[effort=high]',
       'is not a model name',
     ],
