@@ -90,14 +90,14 @@ jobs:
           exit 1
 
       - name: Check out the pull request head
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           path: target
           ref: ${{ inputs.head_sha }}
           persist-credentials: false
 
       - name: Check out the agent-ci helpers
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.agent_ci_repository || job.workflow_repository }}
           ref: ${{ inputs.agent_ci_ref || job.workflow_sha }}

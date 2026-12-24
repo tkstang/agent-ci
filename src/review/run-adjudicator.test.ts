@@ -127,9 +127,9 @@ async function scenario(handle: Parameters<typeof responsesServer>[0]) {
 async function persisted(dir: string) {
   return (
     await Promise.all(
-      (
-        await readdir(dir)
-      ).map((name) => readFile(path.join(dir, name), 'utf8')),
+      (await readdir(dir)).map((name) =>
+        readFile(path.join(dir, name), 'utf8'),
+      ),
     )
   ).join('\n');
 }

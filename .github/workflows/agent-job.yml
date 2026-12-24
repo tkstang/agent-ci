@@ -142,7 +142,7 @@ jobs:
           exit 1
 
       - name: Check out the target repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.repository }}
           token: ${{ inputs.cross == 'true' && secrets.AGENT_CI_TARGET_READ_TOKEN || github.token }}
@@ -152,7 +152,7 @@ jobs:
           fetch-depth: ${{ inputs.pr_request_artifact_id == '' && 1 || 0 }}
 
       - name: Check out the agent-ci helpers
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           repository: ${{ inputs.agent_ci_repository || job.workflow_repository }}
           ref: ${{ inputs.agent_ci_ref || job.workflow_sha }}
