@@ -120,8 +120,9 @@ function resolveById(
  * Resolve a model (and optional harness pin) to one route. Candidates are
  * tried in file order; ineligible ones are skipped, but resolution never
  * falls back from a subscription route to a paid-api route, and never falls
- * back into the `work` account class. An explicit `--route` is the only way to pick
- * such a route.
+ * back into the `work` account class. These rules look only at skipped earlier
+ * candidates: a paid-api route with no skipped subscription route before it is
+ * selected like any other. An explicit `--route` bypasses them.
  *
  * After selection, a pool route's `baseUrl` takes the origin from
  * `AGENT_CI_PROXY_BASE_URL` when it is set (see `applyProxyOrigin`); the
