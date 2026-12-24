@@ -29,7 +29,7 @@ OpenAI API key configured in that proxy when neither Codex subscription can take
 the request.
 
 **Reason.** The proxy has had this fallback since 2026-12-02, so the setup and
-this record disagreed. Without the key, those reviews fail whenever both
+this record disagreed. Without the key, those reviews can fail when both
 subscriptions are unavailable, and pausing it removes the fallback for everything
 else that uses the proxy.
 
@@ -48,6 +48,7 @@ other metered service behind the proxy.
 **Review it** before scheduling reviews or fleet runs through the pool, because
 the reasoning assumes today's low use.
 
-**To end it,** pause the `openai-api-fallback` key in the proxy, which stops the
-fallback for every client of that proxy, then add a dated note here saying the
-exception has ended. No agent-ci change is needed.
+**To end it,** pause the paid OpenAI key in the proxy and confirm that the running
+proxy has loaded the change. That stops the fallback for every client of the proxy.
+Then add a dated note here saying the exception has ended. No agent-ci change is
+needed.

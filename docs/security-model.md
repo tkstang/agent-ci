@@ -272,7 +272,9 @@ credential over the network.
   origin/hostname echoes fail before any accepted answer is persisted,
   including echoes in reasoning or fields semantic acceptance would strip.
   Only bounded transient retries on the same route are allowed; auth errors
-  are never retried and there is no paid fallback. Response IDs never become
+  are never retried and agent-ci never switches to a paid route. Billing inside
+  the proxy is [outside its control](harnesses-and-routing.md#the-proxy-pool).
+  Response IDs never become
   CLI session IDs; one repair uses bounded local prompt/answer context with
   the same model, credential and posture. Claude remains Claude Code only.
 
