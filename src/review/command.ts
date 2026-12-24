@@ -241,7 +241,7 @@ export function parseReviewCommand(body: unknown): CommandParse {
       if (!MODEL_NAME.test(value))
         throw commandError(
           command,
-          `${inlineCode(value)} is not a model name for \`${key}\`. Use a model from allowed_models, for example \`${key}=claude-haiku-4-5\`.`,
+          `${inlineCode(value)} is not a model name for \`${key}\`. Use a model from allowed_models, for example \`${key}=gpt-6.2-sol-high\`.`,
         );
       (options as Record<string, string>)[optionKey] = value;
     }
