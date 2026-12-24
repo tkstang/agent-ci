@@ -418,7 +418,8 @@ export function gateReview(input: GateInput): GatedReview {
     if (envelope.header.reviewed) status.status = 'valid';
     else {
       status.status = 'blocked';
-      status.reason = 'the reviewer reported that it could not read the change';
+      status.reason =
+        'the reviewer reported that it could not read the whole change';
     }
     status.candidates = envelope.findings.length;
     summaries.push({ pass: name, summary: envelope.header.summary });

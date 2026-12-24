@@ -148,7 +148,7 @@ export type ReviewHeader = {
   base_sha: string;
   merge_base_sha: string;
   head_sha: string;
-  /** The reviewer's own report: false when it could not read the change. */
+  /** The reviewer's own report: false when it could not read the whole change. */
   reviewed: boolean;
   summary: string;
 };
@@ -253,7 +253,7 @@ export type GatedFinding = {
 export type GatedPass = {
   pass: ReviewPass;
   enabled: boolean;
-  /** `blocked`: a valid answer that says the change could not be read. */
+  /** `blocked`: a valid answer that says it could not read the whole change. */
   status: 'valid' | 'blocked' | 'failed' | 'disabled';
   reason: string | null;
   attempt: string | null;

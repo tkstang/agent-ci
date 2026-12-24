@@ -261,7 +261,7 @@ function baselineSection(input: {
     '',
     'Guardrails:',
     '- This review is read-only: read and search files, but do not create, edit or delete any file. If a shell is your only way to read files, use it only to list, search and print files in this checkout (for example ls, rg, cat, sed -n); otherwise do not run commands.',
-    '- If your tools cannot open the diff file or the changed files, set "reviewed" to false and say why in the summary; never present an unread change as reviewed. A truncated diff, a binary or deleted file, or a missing or failed check is not a reason for false.',
+    '- Set "reviewed" to true only when you read the changed content. When a tool or access failure kept any of it from you, set it to false, say why in the summary, and still report findings from what you did read; never present an unread change as reviewed. If one source fails but another shows the same change (for example the diff file or the checkout), that is not a reason for false. Neither is a diff agent-ci truncated, a binary or deleted file, or a missing or failed check.',
     '- Do not run git commands, create branches, commit, push, or open pull requests.',
     '- Do not use gh or perform GitHub publication work; agent-ci publishes the review.',
     '- Do not access the network; rely only on the checked-out repository.',
@@ -326,9 +326,9 @@ function outputSection(channel: AnswerChannel, mode: ReviewMode): string[] {
     'Output:',
     channel === 'schema'
       ? '- Your final answer is the structured review object {reviewed, summary, findings}; the output schema enforces its shape.'
-      : '- Your final answer is exactly one JSON object {"reviewed": true, "summary": "...", "findings": [...]} and nothing else: no prose before or after it, no code fence.',
+      : '- Your final answer is exactly one JSON object {"reviewed": true|false, "summary": "...", "findings": [...]} and nothing else: no prose before or after it, no code fence.',
     `- Each finding: ${mode === 'verify-review' ? VERIFY_FINDING_SHAPE : FINDING_SHAPE}`,
-    '- "reviewed" is true when you read the change, and false when you could not (see Guardrails); false marks the whole review incomplete.',
+    '- Set "reviewed" by the rule under Guardrails; false marks the whole review incomplete.',
     '- Use an empty findings list when you found nothing worth reporting, and say so in the summary.',
   ];
 }
@@ -613,7 +613,7 @@ export const REVIEW_ANSWER_SCHEMA = {
     reviewed: {
       type: 'boolean',
       description:
-        'True when you read the change; false when your tools could not open the diff or the changed files.',
+        'True when you read the changed content; false when a tool or access failure kept any of it from you.',
     },
     summary: {
       type: 'string',
@@ -810,7 +810,8 @@ function digestQuotes(findings: unknown): unknown {
  * Turn the reviewer's untrusted answer into `review.json`: the trusted
  * header comes from the run, quotes become digests, and the agent supplies
  * only `reviewed`, `summary` and `findings`. An honest `reviewed: false` is
- * accepted as is (no repair turn presses for a different answer) and the
+ * accepted with a valid envelope, whatever its findings look like, so no
+ * finding repair can replace it with a claim of a full review; the
  * findings gate marks the review incomplete. The first answer must be fully
  * valid (or it earns the repair turn); the last chance keeps a valid envelope
  * and leaves invalid findings for the findings gate to drop with a reason.
@@ -850,7 +851,7 @@ export function acceptReviewAnswer(
     findings: digestQuotes(answer.findings),
   };
   try {
-    if (!final) {
+    if (!final && answer.reviewed !== false) {
       const strict = validateReview(review, expected);
       const missing = strict.findings.find((f) => f.evidence.length === 0);
       if (missing !== undefined) {

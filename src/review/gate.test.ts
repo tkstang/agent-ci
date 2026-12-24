@@ -547,7 +547,7 @@ describe('gate: multiple passes', () => {
       const summary = renderSummary(gated);
       expect(summary).toContain('**Review:** **incomplete**');
       expect(summary).toContain(
-        'the primary reviewer reported that it could not read the change',
+        'the primary reviewer reported that it could not read the whole change',
       );
       expect(summary).toContain('| primary reviewer | blocked |');
     },

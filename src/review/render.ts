@@ -470,7 +470,7 @@ export function renderSummary(
         : []),
       ...(blocked.length
         ? [
-            `the ${passList(blocked.map((p) => p.pass))} reported that it could not read the change (see its notes below)`,
+            `the ${passList(blocked.map((p) => p.pass))} reported that it could not read the whole change`,
           ]
         : []),
     ];

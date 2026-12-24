@@ -118,7 +118,7 @@ flowchart LR
    object in their final text. A pass whose answer fails validation gets one
    repair turn by resuming the session (Claude, Codex and OpenCode; not
    Cursor). The answer's `reviewed` field says whether the reviewer could read
-   the change; `false` makes the review incomplete, keeping its notes and any
+   the whole change; `false` makes the review incomplete, keeping its notes and any
    findings. Reviewer runs never execute a setup command or install
    repository skills. The prompt limits a reviewer whose only file access is a
    shell (Codex) to listing, searching and printing files, but that is an

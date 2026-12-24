@@ -295,14 +295,25 @@ describe('acceptReviewAnswer', () => {
     });
   });
 
-  it('accepts an honest "could not read the change" without a repair turn', () => {
+  it('accepts "could not read the change" on the first answer even with a bad finding, so no repair can replace it', () => {
     expect(
       acceptReviewAnswer(
-        { reviewed: false, summary: 'No file access.', findings: [] },
+        {
+          reviewed: false,
+          summary: 'Some files could not be opened.',
+          findings: [finding(), finding({ id: 'f2', side: 'MIDDLE' })],
+        },
         false,
         expected,
       ),
-    ).toMatchObject({ ok: true, value: { reviewed: false } });
+    ).toMatchObject({
+      ok: true,
+      value: {
+        reviewed: false,
+        summary: 'Some files could not be opened.',
+        findings: [{ id: 'f1' }, { id: 'f2' }],
+      },
+    });
   });
 
   it('refuses an answer that omits "reviewed", even at the last chance', () => {
