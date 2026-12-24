@@ -134,7 +134,7 @@ export function checkRoutePolicy(route: Route): Result<Route> {
       return failure(
         'E_POLICY_CREDENTIAL',
         `route ${route.id}: a subscription route cannot name paid API credential ${paid.join(', ')}`,
-        'Declare a separate paid-api route; it is selectable only with --route.',
+        'Declare a separate paid-api route after the subscription route, and select it with --route.',
       );
     }
   }

@@ -27,8 +27,9 @@ Model selection:
   --model <key>              Qualified model from models.yaml (default: its
                              defaults.model).
   --harness <id>             Pin a harness: claude | codex | opencode | cursor | fake.
-  --route <id>               Pick an exact route (the only way to use a paid
-                             route or skip the fallback rules).
+  --route <id>               Pick an exact route; the fallback rules do not
+                             apply to it. Use it for a paid route: a model
+                             never falls back to one from a subscription route.
   --allow-pool               Allow a proxy-pool route (in CI only on a
                              self-hosted runner).
   --allow-pool-value <true|false>

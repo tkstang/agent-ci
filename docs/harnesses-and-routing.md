@@ -131,8 +131,8 @@ The table loads only if every route passes these checks, else
 0. With neither `--model` nor `--route`, the model is the table's
    `defaults.model`.
 1. `--route <id>` selects that route. It must serve `--model` and match
-   `--harness` when those are also given. It is the only way to use a
-   `paid-api` route or a route the fallback rules below would refuse.
+   `--harness` when those are also given. The fallback rules below do not
+   apply to it.
 2. Otherwise every route for the model is a candidate, in file order,
    narrowed to `--harness` when given. A Claude model pinned to another
    harness fails with `E_POLICY_HARNESS`.
@@ -140,7 +140,10 @@ The table loads only if every route passes these checks, else
    output). The first eligible one wins, with two exceptions that stop
    resolution instead of falling back:
    - `E_POLICY_FALLBACK`: a `paid-api` route after a skipped `subscription`
-     route.
+     route. A `paid-api` route that no skipped `subscription` route precedes
+     is selected like any other. In the current table every `paid-api` route
+     follows a `subscription` route for its model, so only `--route` reaches
+     one.
    - `E_POLICY_ACCOUNT_FALLBACK`: a `work` route after a skipped route of
      another account. Pin it with `--harness` or `--route` if account
      class `work` is intended.
@@ -202,6 +205,13 @@ https origin, which works on GitHub-hosted runners too
 [Choosing how models run](running-models.md).
 Claude pool routes still run only through Claude Code; they use
 `ANTHROPIC_AUTH_TOKEN`. Codex pool routes use `AGENT_CI_PROXY_API_KEY`.
+
+`billing: subscription` on a pool route is an assumption about the proxy, not
+something agent-ci checks. agent-ci cannot see which upstream account serves a
+request or what the proxy bills, and `E_POLICY_FALLBACK` covers only the choice
+between routes, not a fallback inside the proxy. Setting
+`AGENT_CI_PROXY_BASE_URL` changes the address, not the label, so do not point it
+at a metered service: runs would cost money and still report `subscription`.
 
 Both credential names are selectable by the workflows' static secret chains.
 A caller can map its existing pool secret to the Claude credential name:

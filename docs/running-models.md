@@ -31,7 +31,7 @@ what each job can reach in [Security model](security-model.md).
 | Subscription token         | GitHub-hosted                               | Directly, with your own subscription token                              | The route's token, for example `CLAUDE_CODE_OAUTH_TOKEN` or `OPENCODE_API_KEY` | The token reaches the agent step of every run that uses its route            |
 | Your machine (proxy pool)  | Self-hosted, registered to a private caller | Your CLIProxyAPI pool, on loopback or through `AGENT_CI_PROXY_BASE_URL` | The pool key, `allow_pool: true`, an admitted runner                           | Whoever can change the caller's workflows controls what runs on your machine |
 | Your endpoint (proxy pool) | GitHub-hosted                               | Your CLIProxyAPI pool at its https origin, `AGENT_CI_PROXY_BASE_URL`    | The pool key, the origin, `allow_pool: true`                                   | The pool key reaches the agent step, and a leaked key works from anywhere    |
-| Paid API key               | Any                                         | The provider API, metered                                               | The API key and an exact `route:`                                              | It spends money; agent-ci never chooses it for you                           |
+| Paid API key               | Any                                         | The provider API, metered                                               | The API key and, for the current table, an exact `route:`                      | Usage incurs metered charges                                                 |
 
 Which routes resolve in CI, and why a skipped subscription route never falls
 back to a paid one, is described under
@@ -61,6 +61,10 @@ the pool key: `AGENT_CI_PROXY_API_KEY` for Codex routes, mapped to
 origin, for example when the runner is a VM that cannot reach its host's
 loopback.
 
+The packaged table labels every pool route `subscription`, but agent-ci cannot
+see what the proxy bills. Do not set `AGENT_CI_PROXY_BASE_URL` to a metered
+service (see [The proxy pool](harnesses-and-routing.md#the-proxy-pool)).
+
 The runner runs target code and the agent. Register it only to a private
 caller: in a public repository, a fork pull request can add a workflow that
 runs on any self-hosted runner the repository has. Give each fleet its own
@@ -77,7 +81,8 @@ plus the `AGENT_CI_PROXY_BASE_URL` secret with the pool's origin
 (`https://host[:port]`, nothing after it). On a runner that is not
 self-hosted, a pool route resolves only when that origin is valid and its
 host does not reach the runner itself: no loopback or unspecified address
-(DR-261110-allow-pool-routes-on-hosted).
+(DR-261110-allow-pool-routes-on-hosted). As above, the origin must not be a
+metered service.
 
 Each job runs on a fresh GitHub VM, and fork pull requests receive no
 secrets, so neither your machine nor the key is exposed to outside
@@ -92,9 +97,12 @@ name as discoverable (see the private proxy origin in the
 ## Paid API key
 
 A `paid-api` route, such as `claude-haiku-5-5-api` with `ANTHROPIC_API_KEY`,
-runs only when a target or caller names it exactly with `route:`. It works on
-any runner. agent-ci never falls back to it when a subscription route is
-unavailable.
+works on any runner. Name it exactly with `route:`. Choosing by model does not
+reach one in the current table: every `paid-api` route there follows a
+subscription route for its model, and agent-ci never falls back from a skipped
+subscription route to a paid one. A `paid-api` route listed first for its model
+would be chosen like any other (see
+[How a model resolves](harnesses-and-routing.md#how-a-model-resolves)).
 
 ## Which template to start from
 
