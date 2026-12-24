@@ -26,7 +26,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: tkstang/agent-ci/.github/workflows/pr-agent.yml@v0.3.5
+    uses: tkstang/agent-ci/.github/workflows/pr-agent.yml@v0.3.6
     with:
       comment_id: ${{ inputs.comment_id || '' }}
       # For isolated self-hosted jobs, configure both runner selections:

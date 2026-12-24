@@ -1,6 +1,6 @@
 {
   "name": "@tkstang/agent-ci",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "private": true,
   "description": "Reusable GitHub Actions workflows and CLI that run Claude Code, Codex, OpenCode or Cursor agents against repositories and publish the results.",
   "license": "MIT",
