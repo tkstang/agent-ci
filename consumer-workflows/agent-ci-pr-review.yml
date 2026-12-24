@@ -101,7 +101,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: tkstang/agent-ci/.github/workflows/pr-review.yml@v0.3.4
+    uses: tkstang/agent-ci/.github/workflows/pr-review.yml@v0.3.5
     with:
       pr_number: ${{ inputs.pr_number || '' }}
       command: ${{ inputs.command || '' }}

@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   docs-update:
-    uses: tkstang/agent-ci/.github/workflows/docs-update.yml@v0.3.4
+    uses: tkstang/agent-ci/.github/workflows/docs-update.yml@v0.3.5
     with:
       # Empty uses agent-ci's default model (models.yaml defaults.model,
       # deepseek-v4.1-flash); set model: to override it for this repository.
