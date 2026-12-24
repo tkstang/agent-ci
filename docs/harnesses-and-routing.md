@@ -42,7 +42,8 @@ Routes can fix a reasoning effort independently of the provider model. The
 per-pass effort deterministic without relying on route order. Claude routes
 forward their effort as `--effort`; Codex routes use `model_reasoning_effort`.
 The Sol 6.1 and Opus 5.5 routes stay available for callers that still name
-them. None of the Sol and Opus review routes has been qualified live yet.
+them. The Sol 6.2 and Opus 5.6 review routes were qualified live on 2026-12-23;
+the older Sol 6.1 and Opus 5.5 review routes have not been.
 
 "Repair turn" is the one extra turn agent-ci takes when a structured answer
 fails validation. CLI harnesses resume the same session where supported.
@@ -243,9 +244,9 @@ As of this commit (`agent-ci models` prints the live table):
 | `claude-haiku-5-5`     | `claude-haiku-5-5-pool`              | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | 2026-10-25 |
 | `claude-haiku-5-5`     | `claude-haiku-5-5-personal`          | claude   | personal | subscription | `CLAUDE_CODE_OAUTH_TOKEN` | not yet    |
 | `claude-haiku-5-5`     | `claude-haiku-5-5-api`               | claude   | personal | paid-api     | `ANTHROPIC_API_KEY`       | not yet    |
-| `gpt-6.2-sol-high`     | `gpt-6.2-sol-high-pool`              | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
-| `gpt-6.2-sol-low`      | `gpt-6.2-sol-low-pool`               | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
-| `claude-opus-5-6-high` | `claude-opus-5-6-high-pool`          | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | not yet    |
+| `gpt-6.2-sol-high`     | `gpt-6.2-sol-high-pool`              | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | 2026-12-23 |
+| `gpt-6.2-sol-low`      | `gpt-6.2-sol-low-pool`               | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | 2026-12-23 |
+| `claude-opus-5-6-high` | `claude-opus-5-6-high-pool`          | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | 2026-12-23 |
 | `gpt-6.1-sol-high`     | `gpt-6.1-sol-high-pool`              | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
 | `gpt-6.1-sol-low`      | `gpt-6.1-sol-low-pool`               | codex    | pool     | subscription | `AGENT_CI_PROXY_API_KEY`  | not yet    |
 | `claude-opus-5-5-high` | `claude-opus-5-5-high-pool`          | claude   | pool     | subscription | `ANTHROPIC_AUTH_TOKEN`    | not yet    |

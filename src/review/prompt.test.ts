@@ -71,6 +71,16 @@ describe('buildReviewPrompt', () => {
     expect(prompt).not.toContain('Body text');
   });
 
+  // Codex reads files only through its shell: a blanket command ban makes it
+  // return an empty review.
+  it('lets a shell-only reviewer read files but not run git', () => {
+    const { prompt } = buildReviewPrompt(input());
+    expect(prompt).toMatch(
+      /If a shell is your only way to read files, use it only to list, search and print files in this checkout/u,
+    );
+    expect(prompt).toContain('- Do not run git commands');
+  });
+
   it('describes the JSON answer for harnesses without a schema channel', () => {
     expect(
       buildReviewPrompt(input({ channel: 'final-text' })).prompt,

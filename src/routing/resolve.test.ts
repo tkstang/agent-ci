@@ -68,15 +68,15 @@ describe('checked-in models.yaml', () => {
   });
 
   it.each([
-    ['gpt-6.2-sol-high', 'gpt-6.2-sol', 'codex', 'high'],
-    ['gpt-6.2-sol-low', 'gpt-6.2-sol', 'codex', 'low'],
-    ['claude-opus-5-6-high', 'claude-opus-5-6', 'claude', 'high'],
-    ['gpt-6.1-sol-high', 'gpt-6.1-sol', 'codex', 'high'],
-    ['gpt-6.1-sol-low', 'gpt-6.1-sol', 'codex', 'low'],
-    ['claude-opus-5-5-high', 'claude-opus-5-5', 'claude', 'high'],
+    ['gpt-6.2-sol-high', 'gpt-6.2-sol', 'codex', 'high', '2026-12-23'],
+    ['gpt-6.2-sol-low', 'gpt-6.2-sol', 'codex', 'low', '2026-12-23'],
+    ['claude-opus-5-6-high', 'claude-opus-5-6', 'claude', 'high', '2026-12-23'],
+    ['gpt-6.1-sol-high', 'gpt-6.1-sol', 'codex', 'high', null],
+    ['gpt-6.1-sol-low', 'gpt-6.1-sol', 'codex', 'low', null],
+    ['claude-opus-5-5-high', 'claude-opus-5-5', 'claude', 'high', null],
   ])(
-    'resolves %s to its exact provider model and effort',
-    async (model, providerModel, harness, effort) => {
+    'resolves %s to its exact provider model, effort and qualification',
+    async (model, providerModel, harness, effort, qualified) => {
       const loaded = await loadModelsFile(DEFAULT_MODELS_PATH);
       if (!loaded.ok) throw new Error(loaded.message);
       const resolved = resolveRoute(
@@ -98,7 +98,7 @@ describe('checked-in models.yaml', () => {
         effort,
         billing: 'subscription',
         account: 'pool',
-        qualified: null,
+        qualified,
       });
     },
   );
