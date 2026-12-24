@@ -253,7 +253,7 @@ describe('acceptReviewAnswer', () => {
 
   it('adds the trusted header and digests quotes (canonical form)', () => {
     const accepted = acceptReviewAnswer(
-      { summary: 'One issue.', findings: [finding()] },
+      { reviewed: true, summary: 'One issue.', findings: [finding()] },
       false,
       expected,
     );
@@ -271,6 +271,7 @@ describe('acceptReviewAnswer', () => {
 
   it('rejects the first answer for any bad finding, then keeps the envelope at the last chance', () => {
     const answer = {
+      reviewed: true,
       summary: 'Two issues.',
       findings: [finding(), finding({ id: 'f2', side: 'MIDDLE' })],
     };
@@ -284,7 +285,7 @@ describe('acceptReviewAnswer', () => {
     expect(last.ok).toBe(true);
     expect(
       acceptReviewAnswer(
-        { summary: 'x', findings: [finding({ evidence: [] })] },
+        { reviewed: true, summary: 'x', findings: [finding({ evidence: [] })] },
         false,
         expected,
       ),
@@ -294,10 +295,40 @@ describe('acceptReviewAnswer', () => {
     });
   });
 
+  it('accepts "could not read the change" on the first answer even with a bad finding, so no repair can replace it', () => {
+    expect(
+      acceptReviewAnswer(
+        {
+          reviewed: false,
+          summary: 'Some files could not be opened.',
+          findings: [finding(), finding({ id: 'f2', side: 'MIDDLE' })],
+        },
+        false,
+        expected,
+      ),
+    ).toMatchObject({
+      ok: true,
+      value: {
+        reviewed: false,
+        summary: 'Some files could not be opened.',
+        findings: [{ id: 'f1' }, { id: 'f2' }],
+      },
+    });
+  });
+
+  it('refuses an answer that omits "reviewed", even at the last chance', () => {
+    expect(
+      acceptReviewAnswer({ summary: 'x', findings: [] }, true, expected),
+    ).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('reviewed'),
+    });
+  });
+
   it('refuses extra fields, a forged header and a non-array findings list', () => {
     for (const candidate of [
-      { summary: 'x', findings: [], head_sha: 'e'.repeat(40) },
-      { summary: 'x', findings: 'none' },
+      { reviewed: true, summary: 'x', findings: [], head_sha: 'e'.repeat(40) },
+      { reviewed: true, summary: 'x', findings: 'none' },
       'not an object',
     ])
       expect(acceptReviewAnswer(candidate, true, expected).ok).toBe(false);
@@ -314,6 +345,7 @@ describe('acceptReviewAnswer', () => {
 
 function verifyAnswer(evidenceId: string) {
   return {
+    reviewed: true,
     summary: 's',
     findings: [
       {

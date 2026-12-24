@@ -243,6 +243,7 @@ describe('rename anchors through API source collection', () => {
         base_sha: base,
         merge_base_sha: base,
         head_sha: head,
+        reviewed: true,
         summary: 's',
         findings: [
           {
@@ -364,6 +365,7 @@ describe('line numbering with carriage returns', () => {
         base_sha: base,
         merge_base_sha: base,
         head_sha: head,
+        reviewed: true,
         summary: 's',
         findings: [
           {

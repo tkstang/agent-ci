@@ -458,15 +458,33 @@ export function renderSummary(
     '',
   );
   const failed = gated.passes.filter((p) => p.enabled && p.status === 'failed');
-  if (gated.review_status === 'incomplete')
+  const blocked = gated.passes.filter(
+    (p) => p.enabled && p.status === 'blocked',
+  );
+  if (gated.review_status === 'incomplete') {
+    const causes = [
+      ...(failed.length
+        ? [
+            `the ${passList(failed.map((p) => p.pass))} produced no valid output`,
+          ]
+        : []),
+      ...(blocked.length
+        ? [
+            `the ${passList(blocked.map((p) => p.pass))} reported that it could not read the whole change`,
+          ]
+        : []),
+    ];
     lines.push(
       `> [!WARNING]\n> Incomplete review: ${
-        failed.length
-          ? `the ${passList(failed.map((p) => p.pass))} produced no valid output`
-          : 'no reviewer pass ran'
-      }. Findings below come only from passes that completed, and this run fails after publishing.`,
+        causes.length ? causes.join('; ') : 'no reviewer pass ran'
+      }. ${
+        blocked.length
+          ? 'An empty findings list here does not mean the change is clean'
+          : 'Findings below come only from passes that completed'
+      }, and this run fails after publishing.`,
       '',
     );
+  }
   if (gated.diff_truncated)
     lines.push(
       '> [!WARNING]\n> The PR diff was truncated. Changes beyond the truncation point were not reviewed, so this is not a complete review of the PR.',

@@ -262,6 +262,7 @@ function review(pass: 'primary' | 'second', findings: unknown[]) {
     base_sha: BASE,
     merge_base_sha: MERGE,
     head_sha: HEAD,
+    reviewed: true,
     summary: `${pass} summary`,
     findings,
   };
@@ -510,6 +511,47 @@ describe('gate: multiple passes', () => {
     expect(wrongHead.review_status).toBe('incomplete');
     expect(wrongHead.passes[0]!.reason).toMatch(/head_sha/u);
   });
+
+  it.each([
+    ['no findings', []],
+    ['a finding', [finding()]],
+  ])(
+    'marks a pass that says it could not read the change blocked, with %s',
+    (_name, findings) => {
+      const gated = gateReview({
+        identity: IDENTITY,
+        mode: 'review',
+        base_sha: BASE,
+        merge_base_sha: MERGE,
+        head_sha: HEAD,
+        diff: diffFor(FILE),
+        read: readerFor(FILE),
+        passes: [
+          {
+            pass: 'primary',
+            enabled: true,
+            attempt: '1',
+            review: { ...review('primary', findings), reviewed: false },
+          },
+        ],
+        adjudication: { enabled: false, value: null },
+      });
+      expect(gated.review_status).toBe('incomplete');
+      expect(gated.passes[0]).toMatchObject({ status: 'blocked' });
+      // The reviewer's reason and anything it did find are kept.
+      expect(gated.summaries).toEqual([
+        { pass: 'primary', summary: 'primary summary' },
+      ]);
+      expect(gated.findings).toHaveLength(findings.length);
+      expect(() => validateGatedReview(gated, IDENTITY)).not.toThrow();
+      const summary = renderSummary(gated);
+      expect(summary).toContain('**Review:** **incomplete**');
+      expect(summary).toContain(
+        'the primary reviewer reported that it could not read the whole change',
+      );
+      expect(summary).toContain('| primary reviewer | blocked |');
+    },
+  );
 
   it('marks the review incomplete when the primary pass is missing or disabled', () => {
     const secondOnly = {

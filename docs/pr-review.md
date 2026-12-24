@@ -117,7 +117,9 @@ flowchart LR
    (`--json-schema`, `--output-schema`); OpenCode and Cursor return one JSON
    object in their final text. A pass whose answer fails validation gets one
    repair turn by resuming the session (Claude, Codex and OpenCode; not
-   Cursor). Reviewer runs never execute a setup command or install
+   Cursor). The answer's `reviewed` field says whether the reviewer could read
+   the whole change; `false` makes the review incomplete, keeping its notes and any
+   findings. Reviewer runs never execute a setup command or install
    repository skills. The prompt limits a reviewer whose only file access is a
    shell (Codex) to listing, searching and printing files, but that is an
    instruction, not a boundary: a Codex or Cursor reviewer's own shell can still

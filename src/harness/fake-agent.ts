@@ -172,6 +172,7 @@ function reviewAnswer(): string {
           },
         ];
   return JSON.stringify({
+    reviewed: true,
     summary: `Fake review (no model was called): ${findings.length} finding(s).`,
     findings,
   });

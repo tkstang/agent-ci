@@ -261,7 +261,7 @@ function baselineSection(input: {
     '',
     'Guardrails:',
     '- This review is read-only: read and search files, but do not create, edit or delete any file. If a shell is your only way to read files, use it only to list, search and print files in this checkout (for example ls, rg, cat, sed -n); otherwise do not run commands.',
-    '- If you cannot read the diff or the changed files, say so in the summary; never present an unread change as reviewed.',
+    '- Set "reviewed" to true only when you read the changed content. When a tool or access failure kept any of it from you, set it to false, say why in the summary, and still report findings from what you did read; never present an unread change as reviewed. If one source fails but another shows the same change (for example the diff file or the checkout), that is not a reason for false. Neither is a diff agent-ci truncated, a binary or deleted file, or a missing or failed check.',
     '- Do not run git commands, create branches, commit, push, or open pull requests.',
     '- Do not use gh or perform GitHub publication work; agent-ci publishes the review.',
     '- Do not access the network; rely only on the checked-out repository.',
@@ -325,9 +325,10 @@ function outputSection(channel: AnswerChannel, mode: ReviewMode): string[] {
   return [
     'Output:',
     channel === 'schema'
-      ? '- Your final answer is the structured review object {summary, findings}; the output schema enforces its shape.'
-      : '- Your final answer is exactly one JSON object {"summary": "...", "findings": [...]} and nothing else: no prose before or after it, no code fence.',
+      ? '- Your final answer is the structured review object {reviewed, summary, findings}; the output schema enforces its shape.'
+      : '- Your final answer is exactly one JSON object {"reviewed": true|false, "summary": "...", "findings": [...]} and nothing else: no prose before or after it, no code fence.',
     `- Each finding: ${mode === 'verify-review' ? VERIFY_FINDING_SHAPE : FINDING_SHAPE}`,
+    '- Set "reviewed" by the rule under Guardrails; false marks the whole review incomplete.',
     '- Use an empty findings list when you found nothing worth reporting, and say so in the summary.',
   ];
 }
@@ -609,6 +610,11 @@ const range = {
 export const REVIEW_ANSWER_SCHEMA = {
   type: 'object',
   properties: {
+    reviewed: {
+      type: 'boolean',
+      description:
+        'True when you read the changed content; false when a tool or access failure kept any of it from you.',
+    },
     summary: {
       type: 'string',
       description: `Overall review summary (at most ${LIMITS.summaryBytes} bytes).`,
@@ -683,7 +689,7 @@ export const REVIEW_ANSWER_SCHEMA = {
       },
     },
   },
-  required: ['summary', 'findings'],
+  required: ['reviewed', 'summary', 'findings'],
   additionalProperties: false,
 } as const;
 
@@ -803,9 +809,12 @@ function digestQuotes(findings: unknown): unknown {
 /**
  * Turn the reviewer's untrusted answer into `review.json`: the trusted
  * header comes from the run, quotes become digests, and the agent supplies
- * only `summary` and `findings`. The first answer must be fully valid (or
- * it earns the repair turn); the last chance keeps a valid envelope and
- * leaves invalid findings for the findings gate to drop with a reason.
+ * only `reviewed`, `summary` and `findings`. An honest `reviewed: false` is
+ * accepted with a valid envelope, whatever its findings look like, so no
+ * finding repair can replace it with a claim of a full review; the
+ * findings gate marks the review incomplete. The first answer must be fully
+ * valid (or it earns the repair turn); the last chance keeps a valid envelope
+ * and leaves invalid findings for the findings gate to drop with a reason.
  */
 export function acceptReviewAnswer(
   candidate: unknown,
@@ -821,23 +830,28 @@ export function acceptReviewAnswer(
     typeof candidate !== 'object' ||
     Array.isArray(candidate) ||
     Object.keys(candidate).some(
-      (key) => key !== 'summary' && key !== 'findings',
+      (key) => key !== 'reviewed' && key !== 'summary' && key !== 'findings',
     )
   ) {
     return failure(
       'E_REVIEW_INPUT',
-      'the answer must be one JSON object with only "summary" and "findings"',
+      'the answer must be one JSON object with only "reviewed", "summary" and "findings"',
     );
   }
-  const answer = candidate as { summary?: unknown; findings?: unknown };
+  const answer = candidate as {
+    reviewed?: unknown;
+    summary?: unknown;
+    findings?: unknown;
+  };
   const review = {
     version: 1,
     ...expected,
+    reviewed: answer.reviewed,
     summary: answer.summary,
     findings: digestQuotes(answer.findings),
   };
   try {
-    if (!final) {
+    if (!final && answer.reviewed !== false) {
       const strict = validateReview(review, expected);
       const missing = strict.findings.find((f) => f.evidence.length === 0);
       if (missing !== undefined) {
@@ -876,7 +890,7 @@ export function acceptReviewAnswer(
 export function verifyReviewRepairPrompt(problem: string): string {
   return [
     `agent-ci rejected your review answer: ${problem}.`,
-    'Answer again with the complete corrected review in the same format: the {summary, findings} object only, every finding with at least one evidence item, each either code evidence whose quote is the exact text of the cited lines or a check evidence item whose evidence_id run_check returned.',
+    'Answer again with the complete corrected review in the same format: the {reviewed, summary, findings} object only, every finding with at least one evidence item, each either code evidence whose quote is the exact text of the cited lines or a check evidence item whose evidence_id run_check returned.',
     'Do not explain the change; the new answer replaces the old one.',
   ].join('\n');
 }
@@ -885,7 +899,7 @@ export function verifyReviewRepairPrompt(problem: string): string {
 export function reviewRepairPrompt(problem: string): string {
   return [
     `agent-ci rejected your review answer: ${problem}.`,
-    'Answer again with the complete corrected review in the same format: the {summary, findings} object only, every finding with at least one code evidence item whose quote is the exact text of the cited lines.',
+    'Answer again with the complete corrected review in the same format: the {reviewed, summary, findings} object only, every finding with at least one code evidence item whose quote is the exact text of the cited lines.',
     'Do not explain the change; the new answer replaces the old one.',
   ].join('\n');
 }

@@ -59,6 +59,7 @@ function review(overrides: Record<string, unknown> = {}) {
     base_sha: BASE,
     merge_base_sha: MERGE,
     head_sha: HEAD,
+    reviewed: true,
     summary: 'One issue.',
     findings: [finding()],
     ...overrides,
@@ -93,6 +94,7 @@ describe('review.json contract', () => {
     ['unknown pass', { pass: 'third' }],
     ['short SHA', { head_sha: 'c'.repeat(39) }],
     ['uppercase SHA', { base_sha: 'A'.repeat(40) }],
+    ['missing reviewed flag', { reviewed: undefined }],
     ['oversized summary', { summary: 'x'.repeat(LIMITS.summaryBytes + 1) }],
     ['findings not an array', { findings: {} }],
     [
