@@ -2,8 +2,8 @@
 # Bootstrap a git worktree for this scaffold.
 #
 # Copies local-only files from the main worktree, installs dependencies,
-# configures hooks, and refreshes OAT local/provider state when OAT has been
-# initialized for the repo.
+# configures hooks, and refreshes OAT local paths and project provider views
+# when OAT has been initialized for the repo.
 #
 # Usage:
 #   pnpm run worktree:init
@@ -130,8 +130,9 @@ if command -v oat >/dev/null 2>&1 && [[ -d "${current_root}/.oat" ]]; then
     echo "skip OAT local path sync: already in main worktree"
   fi
 
-  echo "syncing OAT canonical content to provider views"
-  oat sync --scope all
+  echo "syncing OAT project content to provider views"
+  # Project scope only: worktree setup must not change the user's own provider views.
+  oat sync --scope project
 else
   echo "skip OAT sync: oat unavailable or .oat not initialized"
 fi

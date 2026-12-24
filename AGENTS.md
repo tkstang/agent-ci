@@ -86,7 +86,7 @@ gate.
 
 - After `git worktree add`, run `pnpm run worktree:init` in the new worktree to
   copy local-only files, install dependencies, configure hooks, and refresh OAT
-  local/provider state when present.
+  local paths and project provider views when present.
 - Run `pnpm run worktree:validate` before handoff or push. It asserts a clean
   tree, runs the local gate, and asserts cleanliness again to catch generated
   drift.
